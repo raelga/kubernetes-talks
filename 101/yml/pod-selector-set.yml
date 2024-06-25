@@ -4,11 +4,12 @@ metadata:
   name: dummy-test
 spec:
   containers:
-    image: nginx
+    - name: dummy
+      image: nginx
   affinity:
     nodeAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
-      - weight: 1
-        preference:
-          matchExpressions:
-            - {key: environment, operator: In, values: [pre, dev]}
+        - weight: 1
+          preference:
+            matchExpressions:
+              - { key: environment, operator: In, values: [pre, dev] }
