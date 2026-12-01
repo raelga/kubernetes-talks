@@ -1,6 +1,10 @@
 terraform {
   required_version = ">= 1.5.0"
   required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
     kops = {
       source  = "terraform-kops/kops"
       version = "= 1.36.2"
@@ -8,52 +12,49 @@ terraform {
   }
 }
 
-variable "state_store" {
-  type        = string
-  description = "The dedicated bootstrap bucket as an s3:// URL."
-}
-
-variable "cluster_name" {
-  type        = string
-  description = "Unique new kOps cluster name ending in .k8s.local."
-}
-
-variable "admin_cidr" {
-  type        = string
-  description = "Authorized public IPv4 CIDR for Kubernetes API and SSH access."
-  validation {
-    condition     = can(cidrnetmask(var.admin_cidr)) && var.admin_cidr != "0.0.0.0/0"
-    error_message = "Provide a restricted IPv4 CIDR, not 0.0.0.0/0."
+data "terraform_remote_state" "bootstrap" {
+  backend = "local"
+  config = {
+    path = "${path.module}/../bootstrap/terraform.tfstate"
   }
 }
 
-variable "ssh_public_key_path" {
-  type        = string
-  description = "Path to an existing SSH public key."
+provider "aws" {
+  region              = "us-east-1"
+  allowed_account_ids = [data.terraform_remote_state.bootstrap.outputs.account_id]
 }
 
-variable "control_profile_arn" {
+data "aws_key_pair" "lab" {
+  key_name           = "vockey"
+  include_public_key = true
+}
+variable "admin_cidr" {
   type        = string
-  description = "Existing LabInstanceProfile ARN from bootstrap."
+  description = "Public IPv4 CIDR for API and SSH. The default permits access from the entire internet."
+  default     = "0.0.0.0/0"
+  validation {
+    condition     = can(cidrnetmask(var.admin_cidr))
+    error_message = "Provide a valid IPv4 CIDR."
+  }
 }
 
-variable "worker_profile_arn" {
-  type        = string
-  description = "Dedicated worker profile ARN from bootstrap."
-}
 
 provider "kops" {
-  state_store = var.state_store
+  state_store = data.terraform_remote_state.bootstrap.outputs.state_store
   aws {
     region = "us-east-1"
   }
 }
 
 resource "kops_cluster" "academy" {
-  name               = var.cluster_name
+  name               = data.terraform_remote_state.bootstrap.outputs.cluster_name
   kubernetes_version = "1.36.3"
-  admin_ssh_key      = file(var.ssh_public_key_path)
+  admin_ssh_key      = data.aws_key_pair.lab.public_key
   ssh_access         = [var.admin_cidr]
+
+  config_store {
+    base = "${data.terraform_remote_state.bootstrap.outputs.state_store}/${data.terraform_remote_state.bootstrap.outputs.cluster_name}"
+  }
 
   cloud_provider {
     aws {}
@@ -76,7 +77,8 @@ resource "kops_cluster" "academy" {
   api {
     access = [var.admin_cidr]
     load_balancer {
-      type = "Public"
+      type  = "Public"
+      class = "Network"
     }
   }
 
@@ -99,7 +101,7 @@ resource "kops_cluster" "academy" {
 resource "kops_instance_group" "control" {
   cluster_name = kops_cluster.academy.name
   name         = "control-plane"
-  role         = "Master"
+  role         = "ControlPlane"
   machine_type = "t3.large"
   min_size     = 1
   max_size     = 1
@@ -108,7 +110,7 @@ resource "kops_instance_group" "control" {
     size = 20
   }
   iam {
-    profile = var.control_profile_arn
+    profile = data.terraform_remote_state.bootstrap.outputs.control_profile_arn
   }
 }
 
@@ -124,7 +126,7 @@ resource "kops_instance_group" "workers" {
     size = 20
   }
   iam {
-    profile = var.worker_profile_arn
+    profile = data.terraform_remote_state.bootstrap.outputs.worker_profile_arn
   }
 }
 

@@ -5,66 +5,72 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.0"
+    }
   }
 }
 
-variable "bucket_name" {
-  description = "Globally unique, dedicated kOps state bucket name."
-  type        = string
-}
-
-variable "node_profile_name" {
-  description = "Unique name for the dedicated worker instance profile."
-  type        = string
-}
-
-variable "account_id" {
-  description = "Expected AWS Academy account ID."
-  type        = string
-}
-
 provider "aws" {
-  region              = "us-east-1"
-  allowed_account_ids = [var.account_id]
+  region = "us-east-1"
 }
+
+data "aws_caller_identity" "current" {}
 
 data "aws_iam_instance_profile" "control" {
   name = "LabInstanceProfile"
 }
 
+resource "random_id" "cluster" {
+  byte_length = 4
+}
+
+locals {
+  name = "academy-kops-${random_id.cluster.hex}"
+}
+
 resource "aws_iam_instance_profile" "worker" {
-  name = var.node_profile_name
+  name = "${local.name}-worker"
   role = "LabRole"
 }
 
-resource "aws_s3_bucket" "state" {
-  bucket        = var.bucket_name
-  force_destroy = false
+# CloudFormation avoids the AWS provider's denied GetBucketObjectLockConfiguration
+# read in Academy. It creates and owns this dedicated, versioned bucket.
+resource "aws_cloudformation_stack" "state" {
+  name = "${local.name}-state"
+  template_body = jsonencode({
+    Resources = {
+      StateBucket = {
+        Type = "AWS::S3::Bucket"
+        Properties = {
+          BucketName = "${local.name}-${data.aws_caller_identity.current.account_id}"
+          VersioningConfiguration = { Status = "Enabled" }
+          PublicAccessBlockConfiguration = {
+            BlockPublicAcls       = true
+            BlockPublicPolicy     = true
+            IgnorePublicAcls      = true
+            RestrictPublicBuckets = true
+          }
+        }
+      }
+    }
+    Outputs = { BucketName = { Value = { Ref = "StateBucket" } } }
+  })
 }
 
-resource "aws_s3_bucket_versioning" "state" {
-  bucket = aws_s3_bucket.state.id
-  versioning_configuration {
-    status = "Enabled"
-  }
+output "account_id" {
+  value = data.aws_caller_identity.current.account_id
 }
-
-resource "aws_s3_bucket_public_access_block" "state" {
-  bucket                  = aws_s3_bucket.state.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
+output "cluster_name" {
+  value = "${local.name}.k8s.local"
 }
-
 output "state_store" {
-  value = "s3://${aws_s3_bucket.state.bucket}"
+  value = "s3://${aws_cloudformation_stack.state.outputs.BucketName}"
 }
-
 output "control_profile_arn" {
   value = data.aws_iam_instance_profile.control.arn
 }
-
 output "worker_profile_arn" {
   value = aws_iam_instance_profile.worker.arn
 }
