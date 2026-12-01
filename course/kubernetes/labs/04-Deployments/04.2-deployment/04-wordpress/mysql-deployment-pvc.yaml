@@ -46,7 +46,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: mysql-credentials
-                  key: password
+                  key: rootPassword
             - name: MYSQL_DATABASE
               value: wordpress
             - name: MYSQL_USER

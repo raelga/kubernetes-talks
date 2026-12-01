@@ -56,6 +56,14 @@ module "eks" {
   cluster_endpoint_public_access = true
 
   node_security_group_additional_rules = {
+    ingress_nodes_all = {
+      description = "Kubernetes pod traffic between cluster nodes"
+      protocol    = "-1"
+      from_port   = 0
+      to_port     = 0
+      type        = "ingress"
+      self        = true
+    }
     ingress_cluster_istio_webhook = {
       description                   = "Cluster API to Istio webhook"
       protocol                      = "tcp"
