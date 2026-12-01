@@ -31,7 +31,7 @@ NAME          STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS   AGE
 volumen-pvc   Pending                                      standard       5s
 ```
 
-The PVC is `Pending` because no pod is using it yet. Kind uses a `standard` StorageClass that provisions volumes on demand when a pod mounts the PVC.
+With Kind's `standard` StorageClass, the PVC stays `Pending` until a pod uses it because its binding mode is `WaitForFirstConsumer`. Other StorageClasses may bind immediately. A PVC can also remain pending if no suitable PV or working provisioner is available; inspect `kubectl describe pvc volumen-pvc` and `kubectl get storageclass`.
 
 ## Create the pod
 

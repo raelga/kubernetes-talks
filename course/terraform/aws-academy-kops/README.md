@@ -1,146 +1,96 @@
-# Kubernetes on AWS Academy with kOps
+# Kubernetes on AWS Academy with kOps and Terraform
 
-Compare a self-managed Kubernetes control plane with the managed control plane in the [EKS lab](../aws-academy-eks-managed-cluster/README.md). kOps provisions EC2 instances and the other AWS resources required by the cluster; it is not EKS. This exercise requests one control-plane instance and three workers in one availability zone. It is not highly available or production-ready.
+Compare a self-managed Kubernetes control plane with the managed control plane in the [EKS lab](../aws-academy-eks-managed-cluster/README.md). This exercise declares a dedicated S3 state bucket and worker instance profile with the AWS Terraform provider, and a real kOps cluster, two instance groups and an updater with the community [Terraform kOps provider](https://registry.terraform.io/providers/terraform-kops/kops/1.36.2/docs). It requests one `t3.large` control plane and three `t3.medium` workers in `us-east-1a`; it is not EKS, highly available or production-ready.
 
-> **Academy test, 2026-12-01:** kOps 1.37.0 created one `t3.large` control plane and three `t3.medium` workers; all were Ready and a three-replica nginx Deployment ran across the three workers. This was a smoke test, not a load test. In the previous test, `kops delete cluster` failed because the Academy identity was explicitly denied `iam:GetRole` on an unrelated role during discovery; cleanup required manual AWS resource deletion. **Do not run this as a student exercise until an instructor has verified a complete, authorized cleanup path for the assigned account.** Permissions and limits vary between labs.
+> **Cleanup warning:** an earlier kOps 1.37 direct-mode Academy test created a working cluster, but `kops delete cluster` failed because the Academy identity was explicitly denied `iam:GetRole` on an unrelated role during discovery. The kOps Terraform provider also uses kOps for cloud resource deletion; Terraform does **not** eliminate that denial. This Terraform configuration and its cleanup have not been tested in the Academy account. Do not run it as a student exercise until an instructor has established an authorized complete cleanup path. Never point it at the existing test cluster or its state bucket.
 
-## Prerequisites and costs
+## Prerequisites and cost
 
-- Instructor-approved AWS Academy lab with active temporary credentials, sufficient remaining time and budget; AWS CLI, kOps, kubectl and an SSH public key on the machine used for the lab. Keep credentials, private keys, kubeconfig and state out of Git.
-- The lab requests one `t3.large` control plane and three `t3.medium` workers in `us-east-1a`, plus EC2 disks, networking, an API load balancer and S3. All can incur charges. `t3.medium` (2 vCPU, 4 GiB) is a conservative lower-cost starting point, not a verified minimum; smaller instances exist but have less memory for system Pods and workloads. T3 CPU credits and other services can add cost. Check EC2 quotas, permissions and the lab's actual resource limits first. AWS billing can be delayed; budgets do not automatically stop spending.
-- Internet access from the browser running kubectl, and an IPv4 address or authorized CIDR from which you connect. A VPN or changing public IP may require an updated CIDR.
-- The commands below create a **new dedicated bucket** and cluster. Do not point them at an existing state store or someone else's cluster. The bucket name must be globally unique.
+- An instructor-approved Academy account with temporary credentials, enough time and budget, Terraform >= 1.5, AWS CLI, kOps CLI compatible with the cluster and kubectl. The pinned kOps provider 1.36.2 embeds kOps 1.36.2; its behavior and Kubernetes 1.36.3 must be validated in the assigned account. The previous working test used kOps 1.37, not this provider.
+- Permissions to create and delete the dedicated bucket, versioning and public access block, create and delete an instance profile, attach/pass `LabRole`, and create and delete kOps' EC2, network, load balancer, volume and other resources. The existing `LabInstanceProfile` must contain `LabRole`. Do not modify the existing profile or role. Confirm limits, including volume size and quotas, in your lab.
+- Access to the internet, an existing SSH public key, and a restricted authorized public IPv4 CIDR for the API and SSH. An IP or VPN change requires updating the CIDR and applying the change.
+- EC2, disks, networking, the API load balancer and S3 can incur costs. Billing can be delayed; budgets do not automatically stop spending. Allow time for cleanup before credentials expire.
 
-## 1. Check the target and prepare the state store
+Both Terraform roots use **local state**. Terraform state, kOps state, kubeconfig and plans can contain sensitive material: keep them private, retain them until cleanup is complete, and never commit or share them. The bucket is versioned and blocks public access. Use separate dedicated names and state directories for each cluster; do not import or reuse another cluster or bucket. Do not run simultaneous applies against the same state.
+
+## 1. Verify and bootstrap
+
+Run from this directory. Check the actual account and role, and confirm the profile contains `LabRole`:
 
 ```sh
 export AWS_REGION=us-east-1
+export AWS_DEFAULT_REGION=us-east-1
 aws sts get-caller-identity
-aws configure get region
 aws iam get-instance-profile --instance-profile-name LabInstanceProfile \
   --query 'InstanceProfile.[Arn,Roles[].RoleName]' --output json
 ```
 
-Confirm the account and Academy role, and that the profile contains `LabRole`. Set `CLUSTER_NAME` and a unique bucket name; replace the example values before continuing. `ADMIN_CIDR` must be your actual authorized public IPv4 CIDR, e.g. your current public IP followed by `/32` — do not use `0.0.0.0/0` for convenience.
+Set the expected account ID to the account you just verified; the AWS provider checks it. Replace every example, use a globally unique bucket and worker profile name, and choose a new cluster name ending in `.k8s.local`. Set the public key path and a real restricted CIDR such as your public address with `/32`.
 
 ```sh
-export CLUSTER_NAME=academy-example.k8s.local
-export BUCKET=replace-with-your-unique-kops-state-bucket
-export ADMIN_CIDR=replace-with-your-public-ip/32
-export KOPS_STATE_STORE="s3://${BUCKET}"
-unset KOPS_CLUSTER_NAME
-export CONTROL_PROFILE_ARN="$(aws iam get-instance-profile --instance-profile-name LabInstanceProfile --query 'InstanceProfile.Arn' --output text)"
-export NODE_PROFILE_NAME=replace-with-your-unique-node-profile
+export TF_VAR_account_id=replace-with-account-id
+export TF_VAR_bucket_name=replace-with-unique-new-bucket
+export TF_VAR_node_profile_name=replace-with-unique-new-profile
+export TF_VAR_cluster_name=replace-with-unique-name.k8s.local
+export TF_VAR_admin_cidr=replace-with-authorized-public-ip/32
+export TF_VAR_ssh_public_key_path="$HOME/.ssh/id_ed25519.pub"
+test -r "$TF_VAR_ssh_public_key_path"
+terraform -chdir=bootstrap init
+terraform -chdir=bootstrap plan
+terraform -chdir=bootstrap apply
 ```
 
-Verify the values and ensure the bucket name is yours to create. The following creates a bucket in **us-east-1**; stop if creation fails, rather than using an existing bucket. Enable versioning as recommended by kOps:
+Review the plan before applying: it must create only the dedicated bucket, its settings and the dedicated profile attached to `LabRole`. The bucket is deliberately not force-emptied. If creation fails, stop; do not substitute an existing bucket. Retain the bootstrap state, account, names and credentials needed for recovery.
+
+## 2. Declare and apply the cluster
+
+Pass the bootstrap outputs to the independent cluster root:
 
 ```sh
-aws s3api create-bucket --bucket "$BUCKET" --region "$AWS_REGION"
-aws s3api put-bucket-versioning --bucket "$BUCKET" --versioning-configuration Status=Enabled
+export TF_VAR_state_store="$(terraform -chdir=bootstrap output -raw state_store)"
+export TF_VAR_control_profile_arn="$(terraform -chdir=bootstrap output -raw control_profile_arn)"
+export TF_VAR_worker_profile_arn="$(terraform -chdir=bootstrap output -raw worker_profile_arn)"
+terraform -chdir=cluster init
+terraform -chdir=cluster plan
+terraform -chdir=cluster apply
 ```
 
-The state store contains sensitive cluster material. Keep it private; do not make it public or commit its contents. Record the bucket name and cluster name so you can clean up even if your shell closes.
+Review all variables and the plan before applying. The cluster uses Calico, public subnets, DNS-free `.k8s.local` discovery, a public API load balancer restricted to the specified CIDR, and 20 GiB root volumes. Each group uses a distinct existing instance profile; the updater passes IAM lifecycle overrides so kOps does not manage Academy roles or profiles. kOps applies cloud resources and validates the cluster; allow at least 15 minutes. Terraform's plan shows kOps resources, **not an itemized AWS infrastructure plan**: the provider's updater invokes kOps directly and the individual EC2/network resources are not Terraform AWS resources. Permissions, provider compatibility and the lifecycle overrides require instructor validation; stop on errors rather than assuming a retry is safe.
 
-## 2. Generate and review the cluster
+For changes, edit the Terraform configuration, review a new plan and apply. The updater tracks cluster and instance-group revisions and can perform rolling updates. Do not run `kops update --yes` alongside Terraform or edit the kOps specifications independently: Terraform owns the desired state. A failed apply may already have created billable resources; preserve both states and investigate the exact failure.
 
-Use an existing **public** SSH key and verify its path before continuing. `--dry-run` generates the cluster and instance-group specifications locally; it does not deploy EC2 resources. Review the generated YAML before storing it in the dedicated state bucket.
+## 3. Inspect
+
+Use an isolated kubeconfig so the default context is not overwritten. The kOps CLI needs the same state store and cluster name:
 
 ```sh
-export SSH_PUBLIC_KEY="$HOME/.ssh/id_ed25519.pub"
-test -r "$SSH_PUBLIC_KEY"
-workdir="$(mktemp -d)"
-chmod 700 "$workdir"
-kops create cluster --name "$CLUSTER_NAME" --state "$KOPS_STATE_STORE" \
-  --cloud aws --zones us-east-1a --dns none \
-  --control-plane-size t3.large --node-size t3.medium --node-count 3 --node-volume-size 20 \
-  --admin-access "$ADMIN_CIDR" --ssh-access "$ADMIN_CIDR" \
-  --ssh-public-key "$SSH_PUBLIC_KEY" --dry-run -o yaml > "$workdir/cluster.yaml"
-```
-
-The 20 GiB worker disk avoids the explicit Academy volume denial encountered
-with kOps' default 128 GiB worker disk in the test account. Other lab limits
-may differ.
-
-Review `"$workdir/cluster.yaml"`, including the Kubernetes version, instance sizes, network and API access. `--dns none` avoids requiring a Route 53 hosted zone. Create the kOps specifications in the bucket, **without** `--yes`:
-
-```sh
-kops create -f "$workdir/cluster.yaml" --state "$KOPS_STATE_STORE"
-kops get ig --name "$CLUSTER_NAME" --state "$KOPS_STATE_STORE"
-```
-
-## 3. Configure distinct instance profiles
-
-kOps 1.37 rejects the same instance profile for control-plane and worker roles. In the verified account, we created a **new, dedicated** worker profile and attached the existing `LabRole`; this requires Academy permissions to create and delete the profile and to pass the role. Do not modify the existing `LabRole` or `LabInstanceProfile`. Choose a unique profile name and stop if creation fails:
-
-```sh
-aws iam create-instance-profile --instance-profile-name "$NODE_PROFILE_NAME"
-aws iam add-role-to-instance-profile --instance-profile-name "$NODE_PROFILE_NAME" --role-name LabRole
-export NODE_PROFILE_ARN="$(aws iam get-instance-profile --instance-profile-name "$NODE_PROFILE_NAME" --query 'InstanceProfile.Arn' --output text)"
-printf 'Control plane: %s\nWorker: %s\n' "$CONTROL_PROFILE_ARN" "$NODE_PROFILE_ARN"
-```
-
-Edit each group using `kops edit ig --name "$CLUSTER_NAME" GROUP_NAME`. Under each group's `spec`, set `iam.profile` to the corresponding exact ARN: `CONTROL_PROFILE_ARN` for the control-plane group and `NODE_PROFILE_ARN` for the worker group. For example:
-
-```yaml
-iam:
-  profile: arn:aws:iam::ACCOUNT_ID:instance-profile/PROFILE_NAME
-```
-
-The ARN shown is a pattern, not a value to paste unchanged. Verify every group before applying:
-
-```sh
-kops get ig --name "$CLUSTER_NAME" -o yaml
-```
-
-kOps must not attempt to manage Academy IAM roles or profiles. Use these lifecycle overrides on **every** `kops update cluster` command, as documented in [Use existing AWS instance profiles](https://kops.sigs.k8s.io/iam_roles/#use-existing-aws-instance-profiles):
-
-```sh
-export KOPS_IAM_OVERRIDES='IAMRole=ExistsAndWarnIfChanges,IAMRolePolicy=ExistsAndWarnIfChanges,IAMInstanceProfile=ExistsAndWarnIfChanges,IAMInstanceProfileRole=ExistsAndWarnIfChanges'
-export KUBECONFIG="$workdir/kubeconfig"
-kops update cluster "$CLUSTER_NAME" --lifecycle-overrides "$KOPS_IAM_OVERRIDES"
-```
-
-Review the preview: stop if it would create, modify or delete existing IAM resources, or if it reports missing permissions. Once the instructor has reviewed the target and expected cost, apply:
-
-```sh
-kops update cluster "$CLUSTER_NAME" --lifecycle-overrides "$KOPS_IAM_OVERRIDES" --yes
-kops export kubeconfig "$CLUSTER_NAME" --admin=1h
-kops validate cluster "$CLUSTER_NAME" --wait 15m
-```
-
-If validation fails, inspect the reported instance groups, EC2 instances, networking and permissions. Do not assume retries resolve authorization failures. Keep the bucket and cluster name until cleanup is complete, including after a partial failure.
-
-## 4. Inspect the cluster
-
-The kubeconfig was isolated before deployment so the existing default context is not overwritten:
-
-```sh
-export KUBECONFIG="$workdir/kubeconfig"
-kops export kubeconfig "$CLUSTER_NAME" --admin=1h
+export KOPS_STATE_STORE="$TF_VAR_state_store"
+export KUBECONFIG="$(mktemp)"
+kops export kubeconfig "$TF_VAR_cluster_name" --admin=1h
+kops validate cluster "$TF_VAR_cluster_name" --wait 15m
 kubectl get nodes -o wide
 kubectl get pods -A
 ```
 
-Identify the control plane and worker, then compare their ownership and operational responsibilities with EKS. The API endpoint is reachable only from the allowed CIDR, subject to the Academy network and permissions.
+Identify the control plane and workers and compare the operational responsibilities with EKS. The API should only be reachable from the authorized CIDR, subject to Academy network policy. Keep the temporary kubeconfig private and delete it after use.
 
-## 5. Cleanup
+## 4. Cleanup — instructor-controlled
 
-Remove any Services or workloads that created external AWS resources first. Then delete **only this cluster** using the same account, region, cluster name and state store:
+First delete workloads and Services that provision external resources and wait for their cloud resources to disappear. Reconfirm account, region, cluster name and state store; never target another cluster. Plan and destroy the cluster root **before** its bootstrap resources:
 
 ```sh
 aws sts get-caller-identity
-kops delete cluster "$CLUSTER_NAME" --state "$KOPS_STATE_STORE" --yes
+terraform -chdir=cluster plan -destroy
+terraform -chdir=cluster destroy
 ```
 
-Verify the cluster instances, load balancer, disks and networking are gone in the Academy console. Do not delete `LabRole` or `LabInstanceProfile`. A failed or partial deployment may still have resources: inspect and clean up only resources belonging to this cluster before removing its state.
+The provider delegates deletion to kOps. The known unrelated-role IAM denial can cause partial or failed deletion. Do **not** assume a successful Terraform command proves every dynamically created resource is gone, and do not delete the bucket or profile on failure. Preserve both Terraform states and the kOps bucket; inspect the error and inventory only resources belonging to this exact cluster (instances/ASGs, launch templates, load balancers, disks including etcd volumes, security groups, subnets, routes, gateways and VPC). An instructor with sufficient permissions must resolve the denial or perform scoped manual cleanup, then reconcile Terraform state only after verifying the actual resources. Do not remove unrelated IAM roles or profiles. If cleanup cannot be authorized, escalate to the Academy administrator while credentials and state remain available.
 
-After confirming no cluster instances use the dedicated worker profile, detach
-`LabRole` from **that profile only** and delete the profile you created:
+Only after verifying all cluster and workload resources are gone and no instance uses the worker profile, empty **every object version and delete marker** from the dedicated bucket, including kOps secrets, using the S3 console; ordinary recursive deletion does not remove all versions. Then review and destroy the bootstrap root:
 
 ```sh
-aws iam remove-role-from-instance-profile --instance-profile-name "$NODE_PROFILE_NAME" --role-name LabRole
-aws iam delete-instance-profile --instance-profile-name "$NODE_PROFILE_NAME"
+terraform -chdir=bootstrap plan -destroy
+terraform -chdir=bootstrap destroy
 ```
 
-Once cleanup is verified, delete the dedicated state bucket and **all object versions and delete markers** using the S3 console, then delete the empty bucket. Versioning means `aws s3 rm --recursive` alone does not remove every version. Do not delete a shared or pre-existing bucket. Verify costs and leave the lab according to its instructions.
+Confirm the dedicated bucket and worker profile are gone, while `LabRole` and `LabInstanceProfile` remain untouched. Recheck account costs. Clean up the isolated kubeconfig and retain or securely dispose of local state as required by the lab. If either destroy fails, preserve state and escalate rather than discarding evidence.
