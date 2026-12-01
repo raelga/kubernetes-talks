@@ -233,7 +233,7 @@ tmpfs           128M  8.0K  128M   1% /etc/secrets  ← Secret (RAM)
 tmpfs           128M  8.0K  128M   1% /etc/podinfo  ← DownwardAPI (RAM)
 ```
 
-> `/etc/config` and `/scratch` share the node's root filesystem and don't show as separate entries in `df`.
+> The command filters out `/etc/config` and `/scratch`. Mounts, filesystem names and `df` output vary by cluster and storage driver; an emptyDir on disk may appear as a separate bind mount even when it uses the node's filesystem.
 
 ### Cleanup
 
@@ -241,4 +241,4 @@ tmpfs           128M  8.0K  128M   1% /etc/podinfo  ← DownwardAPI (RAM)
 kubectl delete -f all-volumes.yaml
 ```
 
-> ⚠️ The PVC is **not** deleted by deleting the pod. The `kubectl delete -f all-volumes.yaml` command deletes the PVC object too (it is declared in the same file), which also releases the underlying PersistentVolume.
+> ⚠️ The PVC is **not** deleted by deleting the pod. The `kubectl delete -f all-volumes.yaml` command deletes the PVC too (it is declared in the same file). What happens to the PV and backing storage depends on its reclaim policy; `Delete` typically removes both, whereas `Retain` leaves them for manual cleanup.
