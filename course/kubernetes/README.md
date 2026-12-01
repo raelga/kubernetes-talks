@@ -6,7 +6,7 @@ Check each lab's cluster and tool requirements before starting.
 - [Pods](labs/01-Pods/README.md)
 - [ReplicaSets](labs/02-ReplicaSets/README.md)
 - [Storage and configuration](labs/03-Storage/README.md)
-- [Deployments and workloads](labs/04-Deployments/README.md)
+- [Workloads](labs/04-Workloads/README.md)
 - [Networking and deployment strategies](labs/05-Networking/README.md)
 - [Kubernetes components from scratch](labs/06-from-scratch/README.md)
 
