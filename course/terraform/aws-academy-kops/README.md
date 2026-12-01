@@ -67,6 +67,8 @@ terraform -chdir=cluster apply
 
 Review the plan. The updater creates the cluster and validates it; allow at least 15 minutes. A failed apply can leave billable resources: retain both states and investigate the exact error.
 
+The provider cannot reliably read back the initial SSH key and also returns generated defaults and CA material as configuration changes. The cluster resource ignores those fields, including the two etcd-manager blocks, to avoid repeated updates and removal of generated values. Changes to the `vockey` key or ignored fields are therefore not applied automatically; plan a new cluster or use an instructor-approved rotation procedure.
+
 ## Inspect
 
 ```sh
