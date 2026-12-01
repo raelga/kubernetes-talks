@@ -52,6 +52,19 @@ resource "kops_cluster" "academy" {
   admin_ssh_key      = data.aws_key_pair.lab.public_key
   ssh_access         = [var.admin_cidr]
 
+  # The provider reads generated kOps defaults and CA material back as user
+  # configuration and cannot read the SSH key back, causing perpetual updates.
+  lifecycle {
+    ignore_changes = [
+      admin_ssh_key,
+      authorization,
+      delete,
+      secrets,
+      etcd_cluster[0].manager,
+      etcd_cluster[1].manager,
+    ]
+  }
+
   config_store {
     base = "${data.terraform_remote_state.bootstrap.outputs.state_store}/${data.terraform_remote_state.bootstrap.outputs.cluster_name}"
   }
