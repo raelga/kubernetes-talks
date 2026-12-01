@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cats-loadbalancer
+  labels:
+    app: cats
+spec:
+  type: LoadBalancer
+  selector:
+    app: cats
+  ports:
+    - port: 80
+      targetPort: http-server
+      protocol: TCP

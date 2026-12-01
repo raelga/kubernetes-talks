@@ -60,6 +60,34 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/
 
 Open <http://localhost:8080> to see the cat.
 
+### AWS LoadBalancer
+
+On an AWS cluster with a configured cloud controller and sufficient permissions,
+create a second Service to provision a public load balancer. This can incur AWS
+charges and expose the application to the internet:
+
+```sh
+kubectl apply -f 02.1-service-loadbalancer.yaml
+kubectl get service cats-loadbalancer -w
+```
+
+Once `EXTERNAL-IP` shows a hostname, open it in a browser or run:
+
+```sh
+HOST="$(kubectl get service cats-loadbalancer -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+curl "http://${HOST}/"
+```
+
+Provisioning can take several minutes. If the hostname remains pending, inspect
+`kubectl describe service cats-loadbalancer` for controller or permission errors.
+Delete this Service when finished to release the load balancer:
+
+```sh
+kubectl delete -f 02.1-service-loadbalancer.yaml
+```
+
+Confirm the load balancer is deleted in AWS before destroying the cluster.
+
 ## Rolling update
 
 Updating the image rolls out a new ReplicaSet while scaling down the old one. In a second terminal, watch the Pods:
