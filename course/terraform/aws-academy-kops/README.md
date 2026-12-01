@@ -14,6 +14,27 @@ Resources incur costs, including EC2, volumes, networking, the load balancer and
 
 Both Terraform roots use local state and must remain together. Terraform state, kOps state, kubeconfig and plans can contain sensitive material: keep them private and never commit or share them. Do not run simultaneous applies against the same state. Retain the state and credentials until cleanup is verified.
 
+For Linux, install the matching [official kOps release](https://kops.sigs.k8s.io/getting_started/install/) (the provider embeds 1.36.2):
+
+```sh
+case "$(uname -m)" in
+  x86_64) KOPS_ARCH=amd64 ;;
+  aarch64|arm64) KOPS_ARCH=arm64 ;;
+  *) echo "Unsupported architecture" >&2; exit 1 ;;
+esac
+curl -fL -o kops "https://github.com/kubernetes/kops/releases/download/v1.36.2/kops-linux-${KOPS_ARCH}"
+chmod +x kops
+sudo install -m 0755 kops /usr/local/bin/kops
+```
+
+Optionally restrict API and SSH to your current public IPv4 address before deploying:
+
+```sh
+PUBLIC_IPV4="$(curl -4fsS https://checkip.amazonaws.com)" && export TF_VAR_admin_cidr="${PUBLIC_IPV4}/32"
+```
+
+If your address or VPN changes, update the CIDR and apply again. Without this optional setting, the default is open to the internet.
+
 ## Deploy
 
 Log in to the assigned Academy account and make its temporary credentials available to the AWS CLI and Terraform. Confirm the account and region before deploying:
@@ -21,8 +42,7 @@ Log in to the assigned Academy account and make its temporary credentials availa
 ```sh
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 aws sts get-caller-identity
-# Recommended: restrict API and SSH to your own current public IPv4 address.
-export TF_VAR_admin_cidr=YOUR_PUBLIC_IPV4/32
+# Optionally set TF_VAR_admin_cidr as described above.
 terraform -chdir=bootstrap init
 terraform -chdir=bootstrap plan
 terraform -chdir=bootstrap apply
