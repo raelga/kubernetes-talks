@@ -43,15 +43,29 @@ Log in to the assigned Academy account and make its temporary credentials availa
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 aws sts get-caller-identity
 # Optionally set TF_VAR_admin_cidr as described above.
+```
+
+### 1. Bootstrap
+
+Bootstrap creates the dedicated worker instance profile and the versioned, private kOps state bucket. The bucket is managed through CloudFormation to avoid an S3 read denied by the observed Academy policy. Review the plan before applying:
+
+```sh
 terraform -chdir=bootstrap init
 terraform -chdir=bootstrap plan
 terraform -chdir=bootstrap apply
+```
+
+### 2. Cluster
+
+The cluster stack reads the bootstrap outputs from its local Terraform state. It is separate because kOps needs the bucket and instance profile to exist before it can configure and create the cluster. Keep both state files together, and destroy the cluster before the bootstrap resources.
+
+```sh
 terraform -chdir=cluster init
 terraform -chdir=cluster plan
 terraform -chdir=cluster apply
 ```
 
-Review each plan. Bootstrap creates a dedicated worker profile and a CloudFormation-managed, versioned S3 bucket that blocks public access. CloudFormation avoids the AWS provider's denied `s3:GetBucketObjectLockConfiguration` read in the observed Academy account. The cluster root reads bootstrap's local outputs and uses the same account. The updater creates the cluster and validates it; allow at least 15 minutes. A failed apply can leave billable resources: retain both states and investigate the exact error.
+Review the plan. The updater creates the cluster and validates it; allow at least 15 minutes. A failed apply can leave billable resources: retain both states and investigate the exact error.
 
 ## Inspect
 
