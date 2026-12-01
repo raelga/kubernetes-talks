@@ -8,6 +8,15 @@ Pods are ephemeral — when a pod is deleted, its filesystem is lost. To persist
 
 The key concept: **PVCs outlive pods**. Deleting a pod does not delete the PVC or its data.
 
+### How the pieces fit together
+
+- A **pod volume** is a directory made available to containers through `volumeMounts`. Its source can be an `emptyDir`, a ConfigMap, a PVC, or another supported volume type; a pod volume is not itself a PersistentVolume.
+- A **PersistentVolume (PV)** represents a cluster storage resource. A PV can be provisioned dynamically or prepared in advance by an administrator.
+- A **PersistentVolumeClaim (PVC)** is a namespaced request for storage with a size and access mode. Kubernetes binds it to a suitable PV, and the pod refers to the claim rather than a particular disk. The claim lets pods use storage without knowing how it was provisioned, and can outlive a pod.
+- A **StorageClass** describes how storage is provisioned and bound; it is not the storage or the data itself. A PVC can select a class, or use the cluster's default class when one exists.
+
+With **dynamic provisioning**, a compatible StorageClass and provisioner create a PV for the claim. With **static provisioning**, an administrator creates a suitable PV first and Kubernetes binds the claim to it. Binding can happen immediately or wait until a pod is scheduled, depending on the StorageClass. A PVC is not required for every pod volume: `emptyDir`, for example, needs no claim but does not survive pod deletion.
+
 This lab also uses an **emptyDir** volume, which is a temporary directory that exists for the lifetime of the pod (shared between containers, but lost when the pod is deleted).
 
 ## Create the PVC
@@ -61,6 +70,17 @@ kubectl get pvc volumen-pvc
 NAME          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   AGE
 volumen-pvc   Bound    pvc-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx   3Gi        RWO            standard       30s
 ```
+
+Trace the claim to its bound PV and inspect the StorageClass:
+
+```sh
+PV=$(kubectl get pvc volumen-pvc -o jsonpath='{.spec.volumeName}')
+kubectl describe pvc volumen-pvc
+kubectl describe pv "$PV"
+kubectl get storageclass
+```
+
+Compare the PVC's requested size and access mode with the PV's capacity and access modes. The PVC also shows the selected StorageClass; the PV identifies its backing storage and reclaim policy. Names, provisioners and policies depend on the cluster. If a statically provisioned PV is used without a StorageClass, there may be no class to inspect.
 
 ## Write data to the persistent volume
 

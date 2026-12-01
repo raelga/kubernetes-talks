@@ -111,7 +111,7 @@ kubectl apply -f 04-game-config-configmap-v2.yaml
 configmap/game-config configured
 ```
 
-Wait a few seconds for the volume to update (Kubernetes syncs mounted ConfigMaps periodically), then verify the change:
+Wait for the volume to update (Kubernetes syncs mounted ConfigMaps periodically; this can take a minute or more), then verify the change:
 
 ```sh
 kubectl exec shell -- cat /etc/game-config/game.properties | grep version
