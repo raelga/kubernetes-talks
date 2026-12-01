@@ -27,6 +27,15 @@ chmod +x kops
 sudo install -m 0755 kops /usr/local/bin/kops
 ```
 
+On macOS, install kOps with [Homebrew](https://brew.sh/):
+
+```sh
+brew install kops
+kops version
+```
+
+Homebrew may install a newer version than the provider's embedded kOps 1.36.2.
+
 Optionally restrict API and SSH to your current public IPv4 address before deploying:
 
 ```sh
