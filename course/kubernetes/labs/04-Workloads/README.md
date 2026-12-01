@@ -1,4 +1,4 @@
-# Deployments & Workloads
+# Workloads
 
 Pods and ReplicaSets are the building blocks, but you rarely create them directly. Kubernetes provides higher-level **workload controllers** that manage Pods for you — handling rollouts, scaling, scheduling, and batch execution.
 
