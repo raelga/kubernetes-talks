@@ -22,8 +22,7 @@ NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE  
 standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  10m
 ```
 
-> On clusters where the default class has a different name (e.g. `gp2` on EKS), mark it default with:
-> `kubectl patch storageclass <name> -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'`
+> The default class can have a different name, for example `kops-csi-1-21` on kOps. If no class is marked default, ask the cluster administrator to configure one; avoid changing cluster-wide storage settings in a shared cluster.
 
 ## Deploy MySQL
 
@@ -73,9 +72,10 @@ volume-mysql-0   Bound    pvc-ffa5482e-5d96-435b-96ce-fd7893daac4b   1Gi        
 
 ## Connect to the database
 
-Once MySQL finishes initialising (give it ~20–30s after the Pod is Ready), connect with the MySQL client inside the Pod. The root password comes from the Secret (`admin`):
+Pod readiness does not mean that MySQL has finished initialising. Wait until the root account can execute a query (the lab Secret sets the root password to `admin`):
 
 ```sh
+until kubectl exec mysql-0 -- mysql -uroot -padmin -e "SELECT 1" >/dev/null 2>&1; do sleep 2; done
 kubectl exec -it mysql-0 -- mysql -uroot -padmin -e "SHOW DATABASES;"
 ```
 

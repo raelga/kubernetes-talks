@@ -59,7 +59,7 @@ kubectl apply -f job-manual.yaml
 ```
 
 ```
-error: from hello-5-: cannot use generate name with apply
+error: from hello-manual-: cannot use generate name with apply
 ```
 
 Use `kubectl create` instead — each invocation produces a uniquely named Job:
@@ -70,8 +70,8 @@ kubectl create -f job-manual.yaml
 ```
 
 ```
-job.batch/hello-5-c9gnz created
-job.batch/hello-5-q4m7t created
+job.batch/hello-manual-c9gnz created
+job.batch/hello-manual-q4m7t created
 ```
 
 ## CronJob
