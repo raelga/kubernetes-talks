@@ -45,7 +45,7 @@ kubectl delete namespace workloads-lab
 
 ### Optional extensions
 
-After the guided path, explore [selectors and Pod adoption](../02-ReplicaSets/README.md#3---selectors-and-pods), [manual rolling updates](../02-ReplicaSets/README.md#5---manual-rolling-update), [ConfigMap live updates](../03-Storage/03.1-ConfigMaps/README.md#update-the-configmap-live-reload), or the StatefulSet, DaemonSet, scheduling and release-strategy labs below. These are not required for the session.
+After the guided path, explore [selectors and Pod adoption](../02-ReplicaSets/README.md#3---selectors-and-pods), [manual rolling updates](../02-ReplicaSets/README.md#5---manual-rolling-update), [ConfigMap live updates](../03-Storage/03.1-ConfigMaps/README.md#update-the-configmap-live-reload), the StatefulSet, DaemonSet and scheduling labs below, or the [recreate](../05-Networking/03-deployment-strategies/01-recreate/) and [ramped](../05-Networking/03-deployment-strategies/02-ramped/) release strategies. These are not required for the session.
 
 ## Labs
 
@@ -58,7 +58,6 @@ After the guided path, explore [selectors and Pod adoption](../02-ReplicaSets/RE
 | [04.5-jobs](04.5-jobs/) | Jobs & CronJobs | Run Pods to completion and on a schedule. `completions`, `generateName`, cron syntax. |
 | [04.6-affinity-and-antiaffinity](04.6-affinity-and-antiaffinity/) | Scheduling | Control where Pods land: node selectors, pod affinity/anti-affinity, taints & tolerations. |
 | [04.8-application-bundles](04.8-application-bundles/) | Packaging | Bundle apps with Helm, Operators, and Kustomize. *(Requires extra tooling.)* |
-| [04.9-deployment-strategies](04.9-deployment-strategies/) | Release strategies | Recreate, ramped, blue-green, canary, A/B testing, and shadow. *(Some require Istio/NGINX.)* |
 
 ## Workload controller cheat sheet
 
