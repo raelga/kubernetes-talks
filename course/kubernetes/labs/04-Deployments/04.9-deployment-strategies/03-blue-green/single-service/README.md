@@ -1,6 +1,6 @@
 # Blue/green deployment for one service
 
-Version 2 starts alongside version 1. After it is verified, one Service selector switches traffic atomically between the two deployments.
+Version 2 starts alongside version 1. After it is verified, one Service selector switches traffic between the two deployments. The selector update is atomic, but endpoint and dataplane updates take time to propagate: requests may temporarily reach the previous version or time out.
 
 ## Deploy the blue version
 
@@ -60,6 +60,9 @@ kubectl patch service my-app \
   -p '{"spec":{"selector":{"version":"v2.0.0"}}}'
 ```
 
+Allow the endpoint changes to propagate before verifying traffic; retry transient
+failures during the switch.
+
 On Kind, stop the `service/my-app` port-forward with Ctrl+C and start it again
 after the Service endpoints have switched. A port-forward targets a selected
 Pod, so an existing connection does not follow Service selector changes.
@@ -75,6 +78,8 @@ Rollback is the inverse selector change:
 kubectl patch service my-app \
   -p '{"spec":{"selector":{"version":"v1.0.0"}}}'
 ```
+
+Allow the endpoint changes to propagate before checking the rollback.
 
 On Kind, restart the `service/my-app` port-forward again before checking:
 

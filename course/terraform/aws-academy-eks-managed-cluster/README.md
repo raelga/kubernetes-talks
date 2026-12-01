@@ -28,12 +28,18 @@ Should look something like:
 
 ## Deploy the cluster
 
-It will require about 15 minutes to complete.
+The stack creates a VPC, an EKS 1.36 control plane and three `t3.large` worker nodes in `us-east-1`. It uses Academy's existing `LabRole` and `vockey`. Verify the assigned lab's permissions, region, quota, remaining time and budget first; costs accrue while resources exist. EKS version availability and instance capacity can change.
 
-The stack provisions EKS 1.36, the current default version in `us-east-1`.
+On one Academy account, a clean deployment on 2026-12-01 brought three nodes to Ready. Deployment labs and EBS-backed WordPress persistence worked with a temporary EBS CSI StorageClass; permissions and limits vary between Academy labs. Cross-node traffic to low-numbered pod ports initially failed: the stack now permits traffic between nodes in its own security group. No public load balancer was tested.
 
-```
-terraform init; terraform apply;
+**State:** Do not reuse or overwrite another deployment's `terraform.tfstate`. Use a separate working directory and state for each cluster, and retain that state until cleanup is verified. The cluster name is `lab-eks`; verify that it does not already exist in the target account and region before applying.
+
+```sh
+aws sts get-caller-identity
+aws eks list-clusters --region us-east-1
+terraform init
+terraform plan
+terraform apply
 ```
 
 ## Configure Kubectl
@@ -66,10 +72,12 @@ alias k=kubectl
 k cluster-info
 ```
 
-# Important
+## Cleanup
 
-Delete all services before destronying the cluster, otherwise ELBs and SG from ELBs will remain.
+Delete Services and other workloads that create external AWS resources before destroying the cluster. Run destroy from the same working directory and state used for apply:
 
-```
+```sh
 terraform destroy
 ```
+
+Confirm deletion in the target account and region, including the EKS cluster and any separately created load balancers or volumes. KMS keys can remain pending deletion according to AWS's deletion window.

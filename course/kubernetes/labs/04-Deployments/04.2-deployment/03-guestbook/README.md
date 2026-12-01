@@ -86,6 +86,9 @@ kubectl get svc guestbook -w
 
 On Kind with the [lab configuration](../../../00-Kind/README.md), the Service's NodePort 30080 maps to <http://localhost:8080>. Other labs use the same NodePort, so delete their Services first.
 
+The Redis master has no persistent volume: entries survive frontend rollouts,
+but can be lost when the master pod is replaced. Replicas are not a backup.
+
 ## Part 2: Version 2 Rolling Update
 
 ### 5. Build version 2

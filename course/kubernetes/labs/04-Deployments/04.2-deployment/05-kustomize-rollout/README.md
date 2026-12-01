@@ -216,6 +216,13 @@ API_KEY=abc123
 
 > ⚠️ **Rollback restores the pod template** (which ConfigMap/Secret names are referenced), but it does **not** modify the Secret or ConfigMap data objects themselves. If you need to roll back the secret *contents*, update `secrets.env` and re-apply.
 
+The local files still describe the rotated Secret. Running `kubectl apply -k .` again
+therefore restores that newer configuration and triggers another rollout. To make
+the rollback durable, restore the desired contents of `secrets.env` (and `app.env`
+if needed) before reapplying. `rollout undo` also leaves the Deployment's
+last-applied annotation unchanged; `kubectl` warns about this for apply-managed
+resources.
+
 ## Why this matters
 
 | | Plain `kubectl apply` on a ConfigMap | Kustomize generators |

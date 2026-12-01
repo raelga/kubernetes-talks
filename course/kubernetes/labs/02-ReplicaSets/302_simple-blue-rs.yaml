@@ -16,5 +16,5 @@ spec:
         cat: liam
     spec:
       containers:
-      - name: cats
-        image: raelga/cats:liam
+        - name: cats
+          image: raelga/cats:liam

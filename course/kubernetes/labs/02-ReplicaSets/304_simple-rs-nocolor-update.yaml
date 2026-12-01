@@ -16,5 +16,5 @@ spec:
         app: cats
     spec:
       containers:
-      - name: cats
-        image: raelga/cats:gatet
+        - name: cats
+          image: raelga/cats:gatet

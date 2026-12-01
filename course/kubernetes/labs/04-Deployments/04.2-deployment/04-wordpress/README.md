@@ -40,6 +40,9 @@ This will likely show issues due to missing secrets.
 kubectl apply -f mysql-credentials-secret.yaml
 ```
 
+The Secret supplies separate example passwords for the MySQL root and WordPress
+users. Replace these credentials outside the lab.
+
 ### 4. Deploy WordPress with persistent storage
 
 ```bash
@@ -95,6 +98,9 @@ kubectl rollout status deployment/mysql
 ### 10. Verify data persistence
 
 Check the application again. This time, MySQL data should persist in the PVC and be available to the new pod.
+
+Immediately after pod replacement, the application may briefly report a database
+connection error while the new endpoint becomes reachable; retry after MySQL is ready.
 
 ## Cleanup
 

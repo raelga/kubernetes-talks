@@ -1,6 +1,8 @@
 
 ## Deploy KOPS cluster
 
+For AWS Academy, use the [Academy kOps lab](../../../../terraform/aws-academy-kops/README.md); the commands below are an older, account-specific example.
+
 ### Create State Bucket
 
 ```bash
