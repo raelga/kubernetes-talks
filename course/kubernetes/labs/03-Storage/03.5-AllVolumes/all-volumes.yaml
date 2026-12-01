@@ -71,19 +71,19 @@ spec:
             fieldRef:
               fieldPath: metadata.namespace
       volumeMounts:
-        - name: config            # ConfigMap  → files
+        - name: config # ConfigMap  → files
           mountPath: /etc/config
           readOnly: true
-        - name: secrets           # Secret     → tmpfs files
+        - name: secrets # Secret     → tmpfs files
           mountPath: /etc/secrets
           readOnly: true
-        - name: persistent-data   # PVC        → durable across pod restarts
+        - name: persistent-data # PVC        → durable across pod restarts
           mountPath: /data
-        - name: scratch           # emptyDir   → ephemeral, node disk
+        - name: scratch # emptyDir   → ephemeral, node disk
           mountPath: /scratch
-        - name: cache             # emptyDir   → ephemeral, RAM-backed
+        - name: cache # emptyDir   → ephemeral, RAM-backed
           mountPath: /cache
-        - name: podinfo           # DownwardAPI → pod metadata as files
+        - name: podinfo # DownwardAPI → pod metadata as files
           mountPath: /etc/podinfo
           readOnly: true
   volumes:

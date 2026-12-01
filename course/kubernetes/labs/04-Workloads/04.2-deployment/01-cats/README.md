@@ -6,12 +6,12 @@ A **Deployment** manages ReplicaSets and provides declarative updates for Pods. 
 - **Rollback** — revert the Pod template to a previous revision if something breaks.
 - **Revision history** — track changes to the Pod template.
 
-The `cats.yaml` manifest defines a Deployment of **5 replicas** with a `RollingUpdate` strategy (`maxSurge: 2`, `maxUnavailable: 1`).
+The `01-cats.yaml` manifest defines a Deployment of **5 replicas** with a `RollingUpdate` strategy (`maxSurge: 2`, `maxUnavailable: 1`).
 
 ## Deploy the application
 
 ```sh
-kubectl apply -f cats.yaml -f service.yml
+kubectl apply -f 01-cats.yaml -f 02-service.yaml
 ```
 
 ```
@@ -71,7 +71,7 @@ kubectl get pods -l app=cats -w
 Apply the `lia` version (`raelga/cats:lia`):
 
 ```sh
-kubectl apply -f lia.yaml
+kubectl apply -f 03-lia.yaml
 ```
 
 ```
@@ -128,11 +128,35 @@ kubectl get deployment cats -o jsonpath='{.spec.template.spec.containers[0].imag
 raelga/cats:blanca
 ```
 
+## A rollout that cannot finish
+
+Start with the healthy Deployment above, then apply the manifest with a nonexistent image:
+
+```sh
+kubectl apply -f 05-broken.yaml
+kubectl rollout status deployment/cats --timeout=60s
+kubectl get replicasets
+kubectl get pods -l app=cats
+kubectl describe pods -l app=cats
+```
+
+The new Pods cannot pull the image and eventually report `ImagePullBackOff`.
+The rollout cannot complete; old Pods remain available subject to the
+`maxUnavailable: 1` setting. This demonstrates an image-pull failure, not a
+failed readiness probe.
+
+Restore the previous revision:
+
+```sh
+kubectl rollout undo deployment/cats
+kubectl rollout status deployment/cats
+```
+
 To populate the `CHANGE-CAUSE` column, set a `kubernetes.io/change-cause` annotation, e.g.
 `kubectl annotate deployment/cats kubernetes.io/change-cause="deploy lia" --overwrite`.
 
 ### Cleanup
 
 ```sh
-kubectl delete -f cats.yaml -f service.yml
+kubectl delete -f 01-cats.yaml -f 02-service.yaml
 ```
