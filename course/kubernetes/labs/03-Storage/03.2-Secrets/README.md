@@ -122,13 +122,15 @@ kubectl exec shell-secret -- env | grep SECRET
 SECRET_KEY=Hola desde el Lab
 ```
 
-List the mounted secret files:
+List the mounted secret files, including the hidden `.secret-file`:
 
 ```sh
-kubectl exec shell-secret -- ls /etc/secret-volume/
+kubectl exec shell-secret -- ls -A /etc/secret-volume/
 ```
 
 ```
+..2026_...  (timestamped projection directory)
+..data
 .secret-file
 secret-key
 ```

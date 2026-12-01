@@ -6,6 +6,7 @@ Kubernetes provides several mechanisms to manage configuration, sensitive data, 
 
 - A running Kubernetes cluster (e.g., [Kind](../00-Kind/README.md))
 - `kubectl` configured to communicate with the cluster
+- For the PVC exercises (03.3 and 03.5), a default StorageClass with a working dynamic provisioner, or suitable pre-provisioned PVs. Check `kubectl get storageclass` before starting; cloud provisioning may incur charges.
 
 ## Labs
 
