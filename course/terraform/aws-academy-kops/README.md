@@ -28,7 +28,7 @@ export CLUSTER_NAME=academy-example.k8s.local
 export BUCKET=replace-with-your-unique-kops-state-bucket
 export ADMIN_CIDR=replace-with-your-public-ip/32
 export KOPS_STATE_STORE="s3://${BUCKET}"
-export KOPS_CLUSTER_NAME="$CLUSTER_NAME"
+unset KOPS_CLUSTER_NAME
 export CONTROL_PROFILE_ARN="$(aws iam get-instance-profile --instance-profile-name LabInstanceProfile --query 'InstanceProfile.Arn' --output text)"
 export NODE_PROFILE_NAME=replace-with-your-unique-node-profile
 ```
