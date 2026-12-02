@@ -6,7 +6,7 @@ metadata:
   labels:
     app: cats
 spec:
-  replicas: 5
+  replicas: 10
   strategy:
     type: RollingUpdate
     rollingUpdate:

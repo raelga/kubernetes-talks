@@ -6,7 +6,7 @@ metadata:
   labels:
     app: cats
 spec:
-  replicas: 5
+  replicas: 10
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -30,7 +30,7 @@ spec:
             httpGet:
               path: /
               port: 80
-            initialDelaySeconds: 2
+            initialDelaySeconds: 10
           livenessProbe:
             httpGet:
               path: /
