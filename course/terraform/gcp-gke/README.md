@@ -6,7 +6,7 @@ This directory creates **new, isolated** infrastructure with its own local Terra
 
 - Your own Google Cloud project with billing enabled, quota for GKE, Compute Engine, external IPs and load balancers, and permissions to enable APIs and manage GKE, networking, service accounts and project IAM. The operator also needs the `iam.serviceAccounts.actAs` permission on the node service account. Ask your administrator for appropriate permissions if the project is restricted; do not store service account keys in Git.
 - Terraform >= 1.9 and < 2.0, Google Cloud CLI (`gcloud`), `kubectl` and the `gke-gcloud-auth-plugin` component. Consult the Google Cloud CLI installation instructions for your system; on macOS, `brew install --cask google-cloud-sdk` plus `brew install terraform kubectl` works. On Windows, install and run everything **inside WSL** (`wsl --install -d Ubuntu`), using the Linux packages and `export`; do not mix Windows `gcloud`/`kubectl` with a WSL Terraform state or kubeconfig.
-- Enable the Kubernetes Engine, Compute Engine, IAM, Cloud Resource Manager and Service Usage APIs in the project (for example, after exporting `GOOGLE_CLOUD_PROJECT` and running `gcloud config set project "$GOOGLE_CLOUD_PROJECT"`, using `gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com`). This may require additional permissions. Terraform does not disable these APIs when the lab is destroyed.
+- The Kubernetes Engine, Compute Engine, IAM, Cloud Resource Manager and Service Usage APIs must be enabled in the project. The standalone command in Create the lab covers this and may require additional permissions; Terraform does not disable these APIs when the lab is destroyed.
 - The cluster API is public and `cluster_api_allowed_cidrs` defaults to `0.0.0.0/0`, so any IPv4 can reach it; Kubernetes authentication and RBAC are still required. Set your public egress IPv4 as a `/32` CIDR to restrict it, and update the CIDR with Terraform if you change networks or VPNs. This restriction does **not** protect public Services or Ingresses created in the exercises.
 
 ### Costs and scope
@@ -26,6 +26,11 @@ gcloud config set project "my-project-id"                                  # sel
 export GOOGLE_CLOUD_PROJECT="$(gcloud config get-value project)"           # Terraform reads this
 gcloud auth login
 gcloud auth application-default login
+```
+
+Enable the required APIs only if the project does not already have them; this step needs Service Usage permissions and is unnecessary in a project prepared by the instructor:
+
+```bash
 gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com
 ```
 
