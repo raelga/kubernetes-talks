@@ -160,27 +160,7 @@ Workload exercises were also run on the same two-node cluster:
 
 ### Labeled affinity pool
 
-The optional second pool carries the label `workload=affinity` and is meant for the scheduling lab. It is disabled by default: add `-var affinity_pool_nodes=2` to `plan`/`apply` (and to `destroy`).
-
-```bash
-kubectl get nodes -L workload
-kubectl get nodes -l workload=affinity
-```
-
-Use it with a node selector, for example:
-
-```yaml
-nodeSelector:
-  workload: affinity
-```
-
-For the toleration exercise, taint the labeled nodes and keep the matching toleration in the Deployment:
-
-```bash
-kubectl taint nodes -l workload=affinity dedicated=affinity:NoSchedule
-```
-
-Remember to remove the taint (`dedicated=affinity:NoSchedule-`) or destroy the cluster. `terraform output affinity_pool_label` prints the selector when the pool exists.
+The optional second pool carries the label `workload=affinity`. It is disabled by default: add `-var affinity_pool_nodes=2` to `plan`/`apply` (and to `destroy`). `terraform output affinity_pool_label` prints the selector when it exists. The Kubernetes exercises that use it live in the workload scheduling lab.
 
 Monitoring is optional, consumes more resources and can create PVCs and load balancers. Check that there is a default StorageClass before installing it. **Do not expose Grafana publicly with example credentials**: some course manifests use `LoadBalancer` and `admin/admin`. Change the credentials and prefer an internal Service with `kubectl port-forward`, or properly restrict access before deployment.
 

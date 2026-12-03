@@ -47,6 +47,56 @@ kubectl delete namespace workloads-lab
 
 After the guided path, explore [selectors and Pod adoption](../02-ReplicaSets/README.md#3---selectors-and-pods), [manual rolling updates](../02-ReplicaSets/README.md#5---manual-rolling-update), [ConfigMap live updates](../03-Storage/03.1-ConfigMaps/README.md#update-the-configmap-live-reload), the StatefulSet, DaemonSet and scheduling labs below, or the [recreate](../05-Networking/03-deployment-strategies/01-recreate/) and [ramped](../05-Networking/03-deployment-strategies/02-ramped/) release strategies. These are not required for the session.
 
+## Scheduling: affinity, anti-affinity, taints and tolerations
+
+These exercises need multiple nodes. The manifests and expected outputs are in [04.6-affinity-and-antiaffinity](04.6-affinity-and-antiaffinity/).
+
+On GKE, enable the labeled pool first (the same `-var` is required when destroying):
+
+```sh
+cd course/terraform/gcp-gke
+terraform apply -var affinity_pool_nodes=2
+```
+
+It creates two `e2-small` nodes labeled `workload=affinity`. On Kind or another cluster, label a worker instead:
+
+```sh
+kubectl label node WORKER_NODE workload=affinity
+kubectl get nodes -l workload=affinity -L workload
+```
+
+**Node selector** — `hostname-node-selector-deployment.yaml` targets `workload=affinity`. Apply it and confirm the Pod lands on a labeled node; remove the label to watch it stay `Pending`:
+
+```sh
+kubectl apply -f 04.6-affinity-and-antiaffinity/hostname-node-selector-deployment.yaml
+kubectl get pods -l app=hostname-node-selector -o wide
+```
+
+**Pod affinity and anti-affinity** — the two Deployments use soft (`preferred`) rules to co-locate or spread three replicas:
+
+```sh
+kubectl apply -f 04.6-affinity-and-antiaffinity/hostname-affinity-deployment.yaml \
+  -f 04.6-affinity-and-antiaffinity/hostname-antiaffinity-deployment.yaml
+kubectl get pods -o=custom-columns=NODE:.spec.nodeName,NAME:.metadata.name --sort-by=.spec.nodeName
+```
+
+**Taints and tolerations** — taint the labeled pool, then apply the Deployment that tolerates it:
+
+```sh
+kubectl taint nodes -l workload=affinity area=vip:NoExecute
+kubectl apply -f 04.6-affinity-and-antiaffinity/hostname-toleration-deployment.yaml
+kubectl get pods -l app=hostname-tolerations -o wide
+```
+
+Untaint before cleanup or destroy:
+
+```sh
+kubectl taint nodes -l workload=affinity area=vip:NoExecute-
+kubectl delete -f 04.6-affinity-and-antiaffinity/
+```
+
+Destroy the extra pool with `terraform destroy -var affinity_pool_nodes=2` from the GKE lab directory, or keep it for the next exercise.
+
 ## Labs
 
 | Lab | Topic | Description |
