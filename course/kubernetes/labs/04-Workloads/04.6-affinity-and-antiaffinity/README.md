@@ -69,18 +69,25 @@ The three **affinity** Pods all landed on the same node (co-located), while the 
 
 A **taint** marks a node as repelling Pods; a **toleration** lets a Pod ignore that taint. The `NoExecute` effect even **evicts** running Pods that don't tolerate it.
 
-Pick the busiest node and taint it:
+Prerequisite for the GKE lab: create the labeled pool with the full Terraform command. Run it from the GKE lab directory (the same `-var` is required when destroying):
 
 ```sh
-TOP_NODE=$(kubectl get pod -o=custom-columns=NODE:.spec.nodeName --no-headers \
-  | grep -v '<none>' | sort | uniq -c | sort -r | awk '{print $2}' | head -n1)
-echo "$TOP_NODE"
-kubectl taint nodes ${TOP_NODE} area=vip:NoExecute
+cd course/terraform/gcp-gke
+terraform apply -var affinity_pool_nodes=2
+```
+
+That creates two `e2-small` nodes labeled `workload=affinity`. On Kind or another cluster, label a worker manually as in Part 1.
+
+Taint the whole labeled pool:
+
+```sh
+kubectl get nodes -l workload=affinity
+kubectl taint nodes -l workload=affinity area=vip:NoExecute
 ```
 
 ```
-labs-test-worker2
-node/labs-test-worker2 tainted
+node/gke-networking-lab-networking-lab-affinity-pool-xxxx-yyyy tainted
+node/gke-networking-lab-networking-lab-affinity-pool-xxxx-zzzz tainted
 ```
 
 The Pods that were running there are evicted and rescheduled (or go `Pending` if the other nodes are full):
@@ -116,7 +123,7 @@ The toleration Pods can schedule onto `labs-test-worker2` even though it is tain
 
 ```sh
 kubectl delete -f .
-kubectl taint nodes ${TOP_NODE} area=vip:NoExecute-
+kubectl taint nodes -l workload=affinity area=vip:NoExecute-
 ```
 
 ## Scheduling rules at a glance
