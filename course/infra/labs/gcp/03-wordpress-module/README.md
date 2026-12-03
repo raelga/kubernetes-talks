@@ -38,7 +38,7 @@ If upgrading an existing fixed-name deployment, do not apply the new configurati
 The public endpoint is HTTP only. Do not enter passwords over public HTTP. Instead, forward a local port using OS Login (replace the zone if overridden):
 
 ```sh
-gcloud compute ssh "$(terraform output -raw instance_name)" --zone=us-west1-b --project="$GOOGLE_CLOUD_PROJECT" -- -L 8080:localhost:80
+gcloud compute ssh "$(terraform output -raw instance_name)" --zone=us-west1-b -- -L 8080:localhost:80
 ```
 
 Keep SSH open and visit <http://localhost:8080/>. Complete installation promptly, using a separate disposable WordPress administrator account and password, never a real password. Anyone able to reach HTTP from the allowed CIDR could initialize the site first. WordPress records its installation URL, so continue using the same forwarded address. Close SSH when finished.
