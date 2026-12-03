@@ -11,57 +11,32 @@ By default the Kubernetes scheduler places Pods on any node with enough resource
 
 ## Part 1 — Node selector
 
-`hostname-node-selector-deployment.yaml` pins its Pod to a node via `nodeSelector` on the built-in `kubernetes.io/hostname` label. It ships with a **placeholder** value, so the Pod is intentionally unschedulable at first:
+`hostname-node-selector-deployment.yaml` uses `nodeSelector: workload: affinity`, so its Pod only lands on nodes carrying that label. The GKE lab creates an optional pool with this label when applied with `-var affinity_pool_nodes=2`; on Kind or another cluster, label a worker manually:
+
+```sh
+kubectl label node WORKER_NODE workload=affinity
+kubectl get nodes -l workload=affinity -L workload
+```
+
+Without a labeled node the Pod stays `Pending`, which is the failure mode this exercise demonstrates:
 
 ```sh
 kubectl apply -f hostname-node-selector-deployment.yaml
 kubectl get pods -l app=hostname-node-selector
-```
-
-```
-NAME                                      READY   STATUS    RESTARTS   AGE
-hostname-node-selector-7bd5fc86fc-2npjx   0/1     Pending   0          5s
-```
-
-`describe` shows why — no node matches the selector:
-
-```sh
 kubectl describe pod -l app=hostname-node-selector | grep -A2 Events
 ```
 
 ```
-  Warning  FailedScheduling  10s  default-scheduler  0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector.
+  Warning  FailedScheduling  5s  default-scheduler  0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector.
 ```
 
-List your real nodes and patch the Deployment to target one of them:
-
-```sh
-kubectl get nodes -o name
-```
-
-```
-node/labs-test-control-plane
-node/labs-test-worker
-node/labs-test-worker2
-```
-
-```sh
-NODE=labs-test-worker   # replace with one of your worker nodes
-kubectl patch deployment hostname-node-selector \
-  -p "{\"spec\":{\"template\":{\"spec\":{\"nodeSelector\":{\"kubernetes.io/hostname\":\"$NODE\"}}}}}"
-kubectl rollout status deployment/hostname-node-selector
-```
-
-The Pod now schedules onto the chosen node:
+With the label present, the Pod schedules onto that pool:
 
 ```sh
 kubectl get pods -l app=hostname-node-selector -o=custom-columns=NODE:.spec.nodeName,NAME:.metadata.name
 ```
 
-```
-NODE               NAME
-labs-test-worker   hostname-node-selector-58b678d588-smpdk
-```
+Remove the label (`kubectl label node WORKER_NODE workload-`) to watch the Pod stay `Pending` again when it is rescheduled.
 
 ## Part 2 — Pod affinity and anti-affinity
 
