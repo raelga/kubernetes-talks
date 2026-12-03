@@ -19,27 +19,24 @@ GKE, machines, disks, IPs, load balancers, persistent storage, logs, metrics and
 
 ## Create the lab
 
-From this directory, set your actual project and authenticate both the CLI and Application Default Credentials (ADC); these are separate credentials. The Google provider does not read the `gcloud config` project, so export `GOOGLE_CLOUD_PROJECT` (or pass `project_id` in `terraform.tfvars`). Follow Google's interactive flow and verify that both identities have access to the project:
+From this directory, set your actual project and authenticate both the CLI and Application Default Credentials (ADC); these are separate credentials. The Google provider does not read the `gcloud config` project, so export `GOOGLE_CLOUD_PROJECT`. Follow Google's interactive flow and verify that both identities have access to the project:
 
 ```bash
-export GOOGLE_CLOUD_PROJECT="my-project-id"   # required unless project_id is set in terraform.tfvars
+export GOOGLE_CLOUD_PROJECT="my-project-id"
 gcloud config set project "$GOOGLE_CLOUD_PROJECT"   # gcloud ignores GOOGLE_CLOUD_PROJECT
 gcloud auth login
 gcloud auth application-default login
 gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com
 ```
 
-Create `terraform.tfvars` locally, replacing the project with yours. Do not commit this file to Git:
+No `terraform.tfvars` is required: region, zone, cluster name, node count, machine type and the API CIDR all have defaults. Only create it (or pass `-var`) to override them, for example to restrict the API to your public IP:
 
 ```hcl
-project_id = "my-project-id"
-region     = "europe-west1"
-zone       = "europe-west1-b"
-# cluster_api_allowed_cidrs defaults to ["0.0.0.0/0"]; use ["<your-public-ip>/32"] to restrict the API.
-# Optional: cluster_name, cluster_api_allowed_cidrs, machine_type, min_nodes, max_nodes, disk_size_gb
+cluster_api_allowed_cidrs = ["<your-public-ip>/32"]
+# Optional: project_id, region, zone, cluster_name, machine_type, min_nodes, max_nodes, disk_size_gb
 ```
 
-`project_id` is optional. When it is omitted or `null`, the Google provider uses `GOOGLE_CLOUD_PROJECT`; it does **not** read the `gcloud config` project. Without the variable, `terraform plan` fails with `project: required field is not set`. The outputs show the resolved value.
+If you create the file, keep it untracked; `.gitignore` already excludes it. `project_id` may also be passed explicitly, but the provider otherwise uses `GOOGLE_CLOUD_PROJECT`; without either, `terraform plan` fails with `project: required field is not set`. The outputs show the resolved value.
 
 The cluster, network, subnet and service account names must be available in your project; change `cluster_name` to avoid collisions. The subnet range is `10.30.0.0/20`, the pod range is `10.31.0.0/16` and the Service range is `10.32.0.0/20`; check that they do not overlap connected networks. A dedicated service account is created for the nodes with the GKE node role; no downloaded keys are used. The infrastructure and its state belong exclusively to this directory.
 
