@@ -1,7 +1,12 @@
 variable "subscription_id" {
-  description = "Azure subscription ID. Defaults to the currently selected lab subscription."
+  description = "Azure subscription ID. Leave null to use the provider default from ARM_SUBSCRIPTION_ID or the authenticated Azure CLI context."
   type        = string
-  default     = "c825038c-1551-4ccf-8ddd-24b49f8e14b4"
+  default     = null
+
+  validation {
+    condition     = var.subscription_id == null || can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.subscription_id))
+    error_message = "Provide a subscription UUID or leave the variable unset."
+  }
 }
 
 variable "location" {

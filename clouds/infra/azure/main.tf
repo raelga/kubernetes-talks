@@ -14,6 +14,8 @@ provider "azurerm" {
   subscription_id = var.subscription_id
 }
 
+data "azurerm_subscription" "current" {}
+
 resource "azurerm_resource_group" "lab" {
   name     = "${var.cluster_name}-rg"
   location = var.location

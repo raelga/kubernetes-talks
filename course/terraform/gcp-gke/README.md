@@ -38,6 +38,8 @@ cluster_api_allowed_cidrs = ["203.0.113.10/32"]
 # Optional: cluster_name, machine_type, min_nodes, max_nodes, disk_size_gb
 ```
 
+`project_id` is optional. When it is omitted or `null`, the Google provider uses `GOOGLE_PROJECT`, `GOOGLE_CLOUD_PROJECT` or `GCLOUD_PROJECT`; it does not read the `gcloud config` project (provider v7 fails with "project: required field is not set" when no environment variable is set). The outputs show the resolved value. Set it explicitly in class to avoid applying to the wrong project, or export `GOOGLE_PROJECT` after checking `gcloud config get-value project`.
+
 The cluster, network, subnet and service account names must be available in your project; change `cluster_name` to avoid collisions. The subnet range is `10.30.0.0/20`, the pod range is `10.31.0.0/16` and the Service range is `10.32.0.0/20`; check that they do not overlap connected networks. A dedicated service account is created for the nodes with the GKE node role; no downloaded keys are used. The infrastructure and its state belong exclusively to this directory.
 
 ```bash
