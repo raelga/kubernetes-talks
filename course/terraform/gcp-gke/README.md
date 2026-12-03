@@ -13,7 +13,7 @@ This directory creates **new, isolated** infrastructure with its own local Terra
 
 The Standard cluster is **zonal**: by default it uses `europe-west1-b`, in the `europe-west1` region (Belgium), not an automatically selected or necessarily nearest region. Change **both** variables if you choose another location; check availability, quotas and prices there. The Regular channel selects a currently available GKE version and permits automatic upgrades; it does not pin a version that may become obsolete. Check Istio and exercise version compatibility before installing them.
 
-By default there are 3 to 4 `e2-standard-4` nodes, each with a 50 GiB boot disk. Capacity may not be sufficient for all replicas, Istio sidecars and monitoring at once; adjust `machine_type`, `min_nodes` and `max_nodes` according to quota and requirements. The autoscaler can add nodes and increase costs. This is not a high-availability or production configuration; the endpoint and nodes have public connectivity.
+By default there are 3 to 4 `e2-standard-4` nodes in the main pool, plus a second pool of 2 `e2-medium` nodes labeled `workload=affinity` for the scheduling exercises (set `affinity_pool_nodes = 0` to disable it). Each node has a 50 GiB boot disk. Capacity may not be sufficient for all replicas, Istio sidecars and monitoring at once; adjust `machine_type`, `min_nodes`, `max_nodes` and `affinity_pool_nodes` according to quota and requirements. The autoscaler can add nodes and increase costs. This is not a high-availability or production configuration; the endpoint and nodes have public connectivity.
 
 GKE, machines, disks, IPs, load balancers, persistent storage, logs, metrics and traffic can incur charges while they exist, including resources created by Kubernetes. Check actual prices and costs for your region and project, configure budgets and alerts, and review billing: reporting may be delayed and a budget **does not stop** spending. Destroy the lab when finished. Do not assume free credits will cover everything.
 
@@ -81,6 +81,30 @@ Workload exercises were also run on the same two-node cluster:
 - `01-cats/02-service.yaml` and the guestbook Service both pin `nodePort: 30080`, which conflicts cluster-wide. Run those exercises separately or change one port.
 - The affinity and anti-affinity manifests use `preferredDuringScheduling`, so two nodes produce a 2+1 spread. A third node makes the demonstration clearer; strictly `required` anti-affinity would leave one Pod `Pending` on two nodes.
 - The toleration exercise expects a taint: apply `kubectl taint node <node> area=vip:NoExecute`. A `NoExecute` taint evicts Pods that do not tolerate it, and the placeholder node-selector Deployment stays `Pending` until the selector is patched or the taint removed.
+
+### Labeled affinity pool
+
+The second pool carries the label `workload=affinity` and is meant for the scheduling lab:
+
+```bash
+kubectl get nodes -L workload
+kubectl get nodes -l workload=affinity
+```
+
+Use it with a node selector, for example:
+
+```yaml
+nodeSelector:
+  workload: affinity
+```
+
+For the toleration exercise, taint the labeled nodes and keep the matching toleration in the Deployment:
+
+```bash
+kubectl taint nodes -l workload=affinity dedicated=affinity:NoSchedule
+```
+
+Remember to remove the taint (`dedicated=affinity:NoSchedule-`) or destroy the cluster. `terraform output affinity_pool_label` prints the selector when the pool exists.
 
 Monitoring is optional, consumes more resources and can create PVCs and load balancers. Check that there is a default StorageClass before installing it. **Do not expose Grafana publicly with example credentials**: some course manifests use `LoadBalancer` and `admin/admin`. Change the credentials and prefer an internal Service with `kubectl port-forward`, or properly restrict access before deployment.
 

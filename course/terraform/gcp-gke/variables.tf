@@ -86,3 +86,20 @@ variable "disk_size_gb" {
     error_message = "disk_size_gb must be a whole number of at least 10 GiB."
   }
 }
+
+variable "affinity_pool_nodes" {
+  description = "Nodes in the second pool labeled workload=affinity; 0 disables it."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.affinity_pool_nodes >= 0 && floor(var.affinity_pool_nodes) == var.affinity_pool_nodes && var.affinity_pool_nodes <= 4
+    error_message = "affinity_pool_nodes must be a whole number between 0 and 4."
+  }
+}
+
+variable "affinity_pool_machine_type" {
+  description = "Machine type for the labeled affinity pool."
+  type        = string
+  default     = "e2-medium"
+}

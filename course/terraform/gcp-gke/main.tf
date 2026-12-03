@@ -105,6 +105,31 @@ resource "google_container_cluster" "lab" {
   }
 }
 
+resource "google_container_node_pool" "affinity" {
+  count      = var.affinity_pool_nodes > 0 ? 1 : 0
+  name       = "${var.cluster_name}-affinity-pool"
+  location   = var.zone
+  cluster    = google_container_cluster.lab.name
+  node_count = var.affinity_pool_nodes
+
+  node_config {
+    machine_type    = var.affinity_pool_machine_type
+    disk_size_gb    = var.disk_size_gb
+    service_account = google_service_account.nodes.email
+    oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
+    labels = {
+      workload = "affinity"
+    }
+  }
+
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
+
+  depends_on = [google_project_iam_member.nodes]
+}
+
 resource "google_container_node_pool" "lab" {
   name               = "${var.cluster_name}-pool"
   location           = var.zone
