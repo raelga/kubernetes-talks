@@ -49,6 +49,26 @@ Run one Terraform command at a time: a running `apply` holds the state lock and 
 
 Review the plan and accept only if the project, zone and resources are correct. Creation takes several minutes. Retain `.terraform.lock.hcl` for reproducibility and protect the local state: it may contain sensitive information. Do not delete or share `terraform.tfstate` while resources exist; do not copy it from another lab.
 
+## If the node pool stays in CREATING
+
+Cluster and node-pool creation normally takes 5–10 minutes. If it is still creating after 15–20 minutes, the operation is retrying a failed node:
+
+```bash
+gcloud container operations list --zone europe-west1-b --cluster networking-lab
+gcloud container operations describe OPERATION_ID --zone europe-west1-b
+gcloud container clusters describe networking-lab --zone europe-west1-b \
+  --format='value(status,statusMessage)'
+```
+
+Read the operation `statusMessage`; the common causes are:
+
+- `QUOTA_EXCEEDED`: not enough vCPU or IPs in the region. Three `e2-standard-4` nodes need 12 vCPU; the optional pool adds 2 vCPU per `e2-medium`. Check `gcloud compute regions describe europe-west1 --format='table(quotas.metric,quotas.limit,quotas.usage)'`.
+- `ZONE_RESOURCE_POOL_EXHAUSTED`: no capacity for that machine type in the zone. Retry later or ask the instructor before changing region, zone or machine type.
+- `PERMISSION_DENIED`: the node service account lacks `roles/container.defaultNodeServiceAccount` or IAM has not propagated yet.
+- Exhausted pod or Service ranges in the subnet; the defaults (`/16` and `/20`) are large, but check if you changed them.
+
+Do not start a second `apply` while one is running: it holds the state lock (`resource temporarily unavailable`). Cancel with `Ctrl+C`, fix the reported cause, keep the state and retry. Do not reduce the node count or machine type just for this lab without instructor approval, and do not delete resources created by other students.
+
 ## Isolated kubectl access
 
 The following independent `KUBECONFIG` avoids modifying your usual context. Use an absolute path and keep it in this terminal throughout the exercises and cleanup. `get-credentials` uses the active `gcloud` identity and the project from `gcloud config set project`, which must have access to the cluster; the ADC authentication used by Terraform is independent.
