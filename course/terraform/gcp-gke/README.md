@@ -70,8 +70,12 @@ gcloud container clusters describe networking-lab --zone europe-west1-b \
   --format='value(status,statusMessage,conditions)'
 gcloud compute operations list --zones europe-west1-b --limit=10 \
   --format='table(name,operationType,status,statusMessage)'
-gcloud logging read 'resource.type="gke_cluster" AND severity>=ERROR' \
-  --limit=20 --freshness=1h
+gcloud logging read \
+  'protoPayload.serviceName="container.googleapis.com"
+   AND protoPayload.methodName:"CreateNodePool"
+   AND severity>=ERROR' \
+  --freshness=1h --limit=5 \
+  --format='table(timestamp,protoPayload.status.message)'
 ```
 
 Read the operation `statusMessage`; the common causes are:
