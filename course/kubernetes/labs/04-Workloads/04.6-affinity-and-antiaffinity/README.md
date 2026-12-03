@@ -11,7 +11,7 @@ By default the Kubernetes scheduler places Pods on any node with enough resource
 
 ## Part 1 — Node selector
 
-`hostname-node-selector-deployment.yaml` uses `nodeSelector: workload: affinity`, so its Pod only lands on nodes carrying that label. The GKE lab creates an optional pool with this label when applied with `-var affinity_pool_nodes=2`; on Kind or another cluster, label a worker manually:
+`hostname-node-selector-deployment.yaml` uses `nodeSelector: workload: affinity`, so its Pod only lands on nodes carrying that label. The [GKE Terraform lab](../../../../terraform/gcp-gke/README.md) creates an optional pool with this label when applied with `-var affinity_pool_nodes=2`; on Kind or another cluster, label a worker manually:
 
 ```sh
 kubectl label node WORKER_NODE workload=affinity
