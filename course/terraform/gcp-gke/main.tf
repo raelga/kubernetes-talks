@@ -6,12 +6,36 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 7.0"
     }
+    external = {
+      source  = "hashicorp/external"
+      version = "~> 2.3"
+    }
   }
 }
 
 provider "google" {
-  project = var.project_id
+  project = local.project_id
   region  = var.region
+}
+
+data "external" "gcloud_project" {
+  count = var.project_id == null ? 1 : 0
+
+  program = [
+    "bash",
+    "-c",
+    <<-EOT
+      p="$${GOOGLE_CLOUD_PROJECT:-$(gcloud config get-value project 2>/dev/null)}"
+      case "$p" in
+        ""|"(unset)") echo "no project in GOOGLE_CLOUD_PROJECT or gcloud config" >&2; exit 1 ;;
+      esac
+      printf '{"project":"%s"}' "$p"
+    EOT
+  ]
+}
+
+locals {
+  project_id = coalesce(var.project_id, try(data.external.gcloud_project[0].result.project, null))
 }
 
 data "google_project" "current" {}
