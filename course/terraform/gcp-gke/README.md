@@ -49,25 +49,35 @@ Run one Terraform command at a time: a running `apply` holds the state lock and 
 
 Review the plan and accept only if the project, zone and resources are correct. Creation takes several minutes. Retain `.terraform.lock.hcl` for reproducibility and protect the local state: it may contain sensitive information. Do not delete or share `terraform.tfstate` while resources exist; do not copy it from another lab.
 
-## If the node pool stays in CREATING
 
-Cluster and node-pool creation normally takes 5–10 minutes. If it is still creating after 15–20 minutes, the operation is retrying a failed node:
+
+```bash
+terraform output project_id                  # project Terraform used
+gcloud config get-value project              # project kubectl/gcloud use
+gcloud container clusters describe networking-lab --zone europe-west1-b \
+  --format='value(status,currentNodeCount)'
+gcloud container node-pools list --cluster networking-lab --zone europe-west1-b
+```
+
+- If `currentNodeCount` is greater than 0, the nodes exist: refresh kubectl credentials or check that `project_id` matches the gcloud project.
+- The cluster has `remove_default_node_pool = true`, so it has 0 nodes until the node pool finishes. Wait for `apply` to complete.
+- A run that only executed `plan`, or failed before the node-pool resource, creates no nodes. Re-run `apply`.
+- The `workload=affinity` pool is opt-in: it needs `-var affinity_pool_nodes=2` in both `plan` and `apply`.
+- A `RUNNING` pool can still take a couple of minutes to report Nodes as `Ready`.
+
+### Pool stays CREATING or apply fails
 
 ```bash
 gcloud container operations list --zone europe-west1-b \
-  --filter='operationType=CREATE_NODE_POOL' --format='table(name,status)'
+  --filter='operationType=CREATE_NODE_POOL' --format='table(name,status,statusMessage)'
 gcloud container operations describe OPERATION_ID --zone europe-west1-b
 gcloud container clusters describe networking-lab --zone europe-west1-b \
-  --format='value(status,statusMessage)'
+  --format='value(status,statusMessage,conditions)'
 ```
 
-If the operation says `RUNNING` but `statusMessage` and `detail` are empty, GKE is retrying an underlying Compute Engine failure without surfacing it. Check the compute operations, cluster conditions and recent errors:
+If the operation says `RUNNING` with empty `statusMessage` and `detail`, GKE is retrying an underlying Compute Engine failure. Look at the compute operations and the admin-activity logs:
 
 ```bash
-gcloud container operations describe OPERATION_ID --zone europe-west1-b \
-  --format=json | jq '{status, statusMessage, detail, progress}'
-gcloud container clusters describe networking-lab --zone europe-west1-b \
-  --format='value(status,statusMessage,conditions)'
 gcloud compute operations list --zones europe-west1-b --limit=10 \
   --format='table(name,operationType,status,statusMessage)'
 gcloud logging read \
@@ -78,52 +88,17 @@ gcloud logging read \
   --format='table(timestamp,protoPayload.status.message)'
 ```
 
-Read the operation `statusMessage`; the common causes are:
+Causes and actions:
 
-- `QUOTA_EXCEEDED`: not enough vCPU or IPs in the region. Three `e2-medium` nodes need 6 vCPU (12 with `e2-standard-4`); the optional pool adds 2 vCPU per `e2-small`. Check `gcloud compute regions describe europe-west1 --flatten='quotas[]' --format='table(quotas.metric,quotas.limit,quotas.usage)'` and look at `CPUS` and `E2_CPUS`.
-- `ZONE_RESOURCE_POOL_EXHAUSTED`: no capacity for that machine type in the zone. Retry later or ask the instructor before changing region, zone or machine type.
-- `PERMISSION_DENIED`: the node service account lacks `roles/container.defaultNodeServiceAccount` or IAM has not propagated yet.
-- Exhausted pod or Service ranges in the subnet; the defaults (`/16` and `/20`) are large, but check if you changed them.
+- `QUOTA_EXCEEDED`: not enough vCPU or IPs. Three `e2-medium` nodes need 6 vCPU (12 with `e2-standard-4`); the optional pool adds 2 vCPU per `e2-small`. Check `gcloud compute regions describe europe-west1 --flatten='quotas[]' --format='table(quotas.metric,quotas.limit,quotas.usage)'` (`CPUS`, `E2_CPUS`).
+- `ZONE_RESOURCE_POOL_EXHAUSTED`: no capacity for the machine type in the zone. Retry later or ask the instructor before changing zone or machine type.
+- `PERMISSION_DENIED`: the node service account lacks `roles/container.defaultNodeServiceAccount`, or the identity lacks `iam.serviceAccounts.actAs`. IAM can take minutes to propagate; re-run `apply`.
+- `ALREADY_EXISTS`: a pool with that name survived an interrupted apply. Inspect it with `gcloud container node-pools list`; delete the lab's own leftover only after instructor approval, then re-apply.
+- Disabled `container.googleapis.com`: enable the APIs from Create the lab and re-apply.
+- Exhausted pod or Service ranges in the subnet; the defaults (`/16`, `/20`) are large, but check if you changed them.
+- Concurrent runs: another `apply`/`plan` holds the state lock (`resource temporarily unavailable`); stop it first.
 
-Do not start a second `apply` while one is running: it holds the state lock (`resource temporarily unavailable`). Cancel with `Ctrl+C`, fix the reported cause, keep the state and retry. Do not reduce the node count or machine type just for this lab without instructor approval, and do not delete resources created by other students.
-
-## Terraform finished but there are no nodes
-
-Check where you are looking before changing anything:
-
-```bash
-terraform output project_id                  # project Terraform used
-gcloud config get-value project              # project kubectl/gcloud use
-gcloud container clusters describe networking-lab --zone europe-west1-b \
-  --format='value(status,currentNodeCount)'
-gcloud container node-pools list --cluster networking-lab --zone europe-west1-b
-```
-
-- `currentNodeCount` greater than 0 means the nodes exist; if `kubectl get nodes` is empty, refresh credentials (next section) or you are looking at a different project. `project_id` and the gcloud project must match.
-- The cluster has `remove_default_node_pool = true`: between cluster creation and the node pool finishing it legitimately has 0 nodes. Wait for `terraform apply` to finish; do not run `kubectl` against a half-created cluster.
-- Only `terraform plan` was run, or the apply failed before the node-pool resource. Re-run `terraform apply` and read its output.
-- The optional `workload=affinity` pool is not created by default: it needs `-var affinity_pool_nodes=2` in both `plan` and `apply`.
-- A pool listed as `RUNNING` can still take a couple of minutes to register Nodes as `Ready`.
-
-## Node pool creation fails
-
-If `terraform apply` errors on `google_container_node_pool`, keep the error text and check the GKE operation; the API message names the cause:
-
-```bash
-gcloud container operations list --zone europe-west1-b \
-  --filter='operationType=CREATE_NODE_POOL' --format='table(name,status,statusMessage)'
-gcloud container node-pools list --cluster networking-lab --zone europe-west1-b
-```
-
-Common errors and what to do:
-
-- `QUOTA_EXCEEDED` / `ZONE_RESOURCE_POOL_EXHAUSTED`: the region or zone cannot fit the pool. Do not shrink the lab on your own; report it to the instructor.
-- `PERMISSION_DENIED`: the node service account is missing `roles/container.defaultNodeServiceAccount` or the identity lacks `iam.serviceAccounts.actAs`. IAM changes can take a few minutes to propagate; re-run `terraform apply` (it is idempotent) after waiting.
-- `ALREADY_EXISTS`: a node pool with that name survived an interrupted apply. Inspect it with `gcloud container node-pools list`; only delete the lab's own leftover after instructor approval, then re-apply. Never delete the Terraform state or use `terraform taint` to work around it.
-- `container.googleapis.com` disabled: enable the APIs (see Create the lab) and re-apply.
-- Concurrent runs: another `apply`/`plan` holds the state lock; wait or stop it before retrying.
-
-After fixing the cause, run `terraform apply` again. It keeps the already-created network, cluster and service account and retries only the missing pool.
+After fixing the cause, run `terraform apply` again: it keeps existing resources and retries only what is missing. Never delete the state or use `terraform taint` as a workaround. Cancel a stuck run with `Ctrl+C` and keep the state.
 
 ## Isolated kubectl access
 

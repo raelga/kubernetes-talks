@@ -11,7 +11,16 @@ By default the Kubernetes scheduler places Pods on any node with enough resource
 
 ## Part 1 — Node selector
 
-`hostname-node-selector-deployment.yaml` uses `nodeSelector: workload: affinity`, so its Pod only lands on nodes carrying that label. The [GKE Terraform lab](../../../../terraform/gcp-gke/README.md) creates an optional pool with this label when applied with `-var affinity_pool_nodes=2`; on Kind or another cluster, label a worker manually:
+`hostname-node-selector-deployment.yaml` uses `nodeSelector: workload: affinity`, so its Pod only lands on nodes carrying that label.
+
+On GKE, create the labeled pool first (the same `-var` is required when destroying):
+
+```sh
+cd course/terraform/gcp-gke
+terraform apply -var affinity_pool_nodes=2
+```
+
+It creates two `e2-small` nodes with `workload=affinity`. On Kind or another cluster, label a worker manually:
 
 ```sh
 kubectl label node WORKER_NODE workload=affinity
@@ -69,16 +78,7 @@ The three **affinity** Pods all landed on the same node (co-located), while the 
 
 A **taint** marks a node as repelling Pods; a **toleration** lets a Pod ignore that taint. The `NoExecute` effect even **evicts** running Pods that don't tolerate it.
 
-Prerequisite for the GKE lab: create the labeled pool with the full Terraform command. Run it from the GKE lab directory (the same `-var` is required when destroying):
-
-```sh
-cd course/terraform/gcp-gke
-terraform apply -var affinity_pool_nodes=2
-```
-
-That creates two `e2-small` nodes labeled `workload=affinity`. On Kind or another cluster, label a worker manually as in Part 1.
-
-Taint the whole labeled pool:
+Use the labeled pool created in Part 1 (`-var affinity_pool_nodes=2` or a manually labeled worker). Taint the whole pool:
 
 ```sh
 kubectl get nodes -l workload=affinity
