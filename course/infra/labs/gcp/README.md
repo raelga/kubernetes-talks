@@ -7,6 +7,15 @@ Labs: [00 · Terraform state in Cloud Storage](00-terraform-state/README.md), [0
 ## Install the Google Cloud CLI
 
 - **macOS:** Follow Google's [macOS installation instructions](https://cloud.google.com/sdk/docs/install#mac) for your processor and shell. Open a new terminal after updating `PATH`.
+- **macOS (Homebrew):** Install the CLI, Terraform and kubectl with:
+
+  ```sh
+  brew install --cask google-cloud-sdk
+  brew install terraform kubectl
+  gcloud components install gke-gcloud-auth-plugin
+  ```
+
+  The cask prints the shell lines to add to `~/.zshrc` (normally `source "$(brew --prefix)/share/google-cloud-sdk/path.zsh.inc"` and `.../completion.zsh.inc`); open a new terminal afterwards. Homebrew-managed `gcloud` updates with `brew upgrade --cask google-cloud-sdk`.
 - **Windows:** Follow Google's [Windows installation instructions](https://cloud.google.com/sdk/docs/install#windows) and open a new PowerShell window after installation.
 - **Windows (WSL):** Install the CLI and Terraform **inside** the WSL distribution, not on the Windows host, so paths and credentials stay consistent. If WSL is missing, run `wsl --install -d Ubuntu` in an elevated PowerShell and reboot. In the WSL shell on Debian/Ubuntu:
 
