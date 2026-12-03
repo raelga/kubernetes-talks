@@ -11,6 +11,12 @@ The stack creates a Debian VM with an external IP, a dedicated VPC and firewall,
 - Determine your current public IPv4 address, including VPN/NAT, and use its `/32` below. The firewall allows SSH and HTTP only from the chosen IPv4 CIDR; update it if your address changes. This lab does not configure IAP.
 - Choose a distinct `name_prefix` for each deployment, including deployments in the same project. It must be 3–27 lowercase letters, digits or hyphens, start with a letter and end with a letter or digit. The module derives resource names and the firewall tag from it; check that the resulting names are available. Cloud SQL instance names may remain unavailable for some time after deletion. Each deployment needs sufficient quota and private service address space.
 
+Terraform does not read the `gcloud config` project. Export `GOOGLE_CLOUD_PROJECT` in every new terminal (or pass `project_id`), otherwise `terraform plan` fails with `project: required field is not set`:
+
+```sh
+export GOOGLE_CLOUD_PROJECT="$(gcloud config get-value project)"   # PowerShell: $env:GOOGLE_CLOUD_PROJECT = gcloud config get-value project
+```
+
 ## Deploy and inspect
 
 From the repository root, replace the bucket, state prefix, resource prefix and CIDR with values specific to this deployment (the bucket name has no `gs://`):
