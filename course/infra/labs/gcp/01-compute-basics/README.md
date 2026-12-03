@@ -15,6 +15,12 @@ Terraform creates a Debian VM, a VPC and subnet, and a firewall for SSH and HTTP
 
 Complete the [Google Cloud bootstrap](../README.md#sign-in-for-terraform) in this terminal. Verify the active account and project before continuing. Terraform uses the project set in `GOOGLE_CLOUD_PROJECT`; repeat the bootstrap project step if you change projects.
 
+Terraform does not read the `gcloud config` project. Export `GOOGLE_CLOUD_PROJECT` in every new terminal (or pass `project_id`), otherwise `terraform plan` fails with `project: required field is not set`:
+
+```sh
+export GOOGLE_CLOUD_PROJECT="$(gcloud config get-value project)"   # PowerShell: $env:GOOGLE_CLOUD_PROJECT = gcloud config get-value project
+```
+
 From the repository root, enter the lab directory and initialize with the state bucket name from the state lab. Substitute the actual bucket name; do not include `gs://`. The backend uses ADC as well as the provider.
 
 ```sh

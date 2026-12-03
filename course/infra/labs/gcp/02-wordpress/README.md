@@ -12,6 +12,12 @@ This is a short-lived teaching environment, not a production design: there is no
 - Determine your current public IPv4 address, including VPN/NAT. Use `YOUR_PUBLIC_IP/32` below and update it if it changes. TCP 22 must be reachable from that address; this lab does not configure IAP.
 - Complete the [GCP Terraform sign-in](../README.md#sign-in-for-terraform), verify both the active CLI account/project and Application Default Credentials, and set `GOOGLE_CLOUD_PROJECT` to the intended project. Backend access also uses ADC and requires access to the existing bucket.
 
+Terraform does not read the `gcloud config` project. Export `GOOGLE_CLOUD_PROJECT` in every new terminal (or pass `project_id`), otherwise `terraform plan` fails with `project: required field is not set`:
+
+```sh
+export GOOGLE_CLOUD_PROJECT="$(gcloud config get-value project)"   # PowerShell: $env:GOOGLE_CLOUD_PROJECT = gcloud config get-value project
+```
+
 ## 1. Initialize, plan and apply
 
 From the repository root, replace the bucket name (without `gs://`) and CIDR in the following commands:
