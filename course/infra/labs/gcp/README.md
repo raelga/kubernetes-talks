@@ -43,19 +43,18 @@ gcloud init
 
 In [Google Cloud Console](https://console.cloud.google.com/projectselector2/home/dashboard), select the approved project. If you must create one, use **New Project**, choose the authorized organization/folder if applicable, and obtain a globally unique project ID. Project creation and billing linkage require appropriate permissions; follow Google's [project creation guide](https://cloud.google.com/resource-manager/docs/creating-managing-projects). Do not create a project in a managed organization without authorization.
 
-In the terminal you will use for the labs, export the project ID (not its display name) and validate access before changing anything:
+In the terminal you will use for the labs, derive the exported variable from the project already selected by `gcloud init` or `gcloud config set project`, then validate access:
 
 ```sh
-export GOOGLE_CLOUD_PROJECT="my-project-id"
+gcloud config get-value project                      # project chosen during setup
+export GOOGLE_CLOUD_PROJECT="$(gcloud config get-value project)"
 gcloud projects describe "$GOOGLE_CLOUD_PROJECT"     # validates the ID, access and lifecycle state
-gcloud config set project "$GOOGLE_CLOUD_PROJECT"    # gcloud commands use this project
-gcloud config get-value project                      # confirms the selection
 gcloud auth list                                     # confirms the active account
 ```
 
 `gcloud projects describe` fails early on a typo, missing permission or deleted project. `gcloud config set project` only configures the CLI; Terraform does **not** read it, which is why the same value is exported as `GOOGLE_CLOUD_PROJECT`.
 
-To change projects, repeat those commands with the new project ID (or re-export the variable in PowerShell with `$env:GOOGLE_CLOUD_PROJECT = "other-id"`). If Terraform already created resources, destroy them from the current project first or use a separate working directory: the state belongs to the project where it was applied.
+To change projects, select the new one with `gcloud config set project NEW_ID`, then re-run the export above (PowerShell: `$env:GOOGLE_CLOUD_PROJECT = gcloud config get-value project`). If Terraform already created resources, destroy them from the current project first or use a separate working directory: the state belongs to the project where it was applied.
 
 Confirm the project has an approved billing account in **Billing → My projects**. See [Google's billing guide](https://cloud.google.com/billing/docs/how-to/modify-project).
 

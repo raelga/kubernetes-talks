@@ -22,8 +22,8 @@ GKE, machines, disks, IPs, load balancers, persistent storage, logs, metrics and
 From this directory, set your actual project and authenticate both the CLI and Application Default Credentials (ADC); these are separate credentials. The Google provider does not read the `gcloud config` project, so export `GOOGLE_CLOUD_PROJECT`. Follow Google's interactive flow and verify that both identities have access to the project:
 
 ```bash
-export GOOGLE_CLOUD_PROJECT="my-project-id"
-gcloud config set project "$GOOGLE_CLOUD_PROJECT"   # gcloud ignores GOOGLE_CLOUD_PROJECT
+gcloud config set project "my-project-id"                                  # select the project once
+export GOOGLE_CLOUD_PROJECT="$(gcloud config get-value project)"           # Terraform reads this
 gcloud auth login
 gcloud auth application-default login
 gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com
