@@ -23,6 +23,7 @@ From this directory, set your actual project and authenticate both the CLI and A
 
 ```bash
 export GOOGLE_PROJECT="my-project-id"   # required unless project_id is set in terraform.tfvars
+gcloud config set project "$GOOGLE_PROJECT"   # gcloud ignores GOOGLE_PROJECT
 gcloud auth login
 gcloud auth application-default login
 gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$GOOGLE_PROJECT"
