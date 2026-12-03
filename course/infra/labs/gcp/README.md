@@ -8,6 +8,18 @@ Labs: [00 · Terraform state in Cloud Storage](00-terraform-state/README.md), [0
 
 - **macOS:** Follow Google's [macOS installation instructions](https://cloud.google.com/sdk/docs/install#mac) for your processor and shell. Open a new terminal after updating `PATH`.
 - **Windows:** Follow Google's [Windows installation instructions](https://cloud.google.com/sdk/docs/install#windows) and open a new PowerShell window after installation.
+- **Windows (WSL):** Install the CLI and Terraform **inside** the WSL distribution, not on the Windows host, so paths and credentials stay consistent. If WSL is missing, run `wsl --install -d Ubuntu` in an elevated PowerShell and reboot. In the WSL shell on Debian/Ubuntu:
+
+  ```sh
+  sudo apt-get update && sudo apt-get install -y apt-transport-https ca-certificates gnupg curl
+  curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg
+  echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" | sudo tee /etc/apt/sources.list.d/google-cloud-sdk.list
+  wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+  echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+  sudo apt-get update && sudo apt-get install -y google-cloud-cli google-cloud-cli-kubectl terraform
+  ```
+
+  Alternatively install the Linux tarballs from the Google Cloud and HashiCorp download pages. Run `gcloud init` inside WSL; if the browser does not open, copy the printed URL into Windows. Use `export` for environment variables and keep the kubeconfig and ADC files inside WSL rather than mixing Windows and Linux paths.
 
 Verify the installation and sign in through the browser:
 
