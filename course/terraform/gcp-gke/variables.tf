@@ -38,8 +38,9 @@ variable "cluster_name" {
 }
 
 variable "cluster_api_allowed_cidrs" {
-  description = "IPv4 CIDRs allowed to reach the public Kubernetes API, e.g. your current public IP as /32."
+  description = "IPv4 CIDRs allowed to reach the public Kubernetes API. Defaults to any IPv4; Kubernetes authentication is still required. Set your public IP as /32 to restrict it."
   type        = list(string)
+  default     = ["0.0.0.0/0"]
 
   validation {
     condition     = length(var.cluster_api_allowed_cidrs) > 0 && alltrue([for cidr in var.cluster_api_allowed_cidrs : can(cidrnetmask(cidr))])
