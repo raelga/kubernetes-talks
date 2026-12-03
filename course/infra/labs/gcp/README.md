@@ -88,11 +88,13 @@ $env:GOOGLE_CLOUD_PROJECT = gcloud config get-value project
 
 Confirm the active project is approved. Repeat this step in each new terminal or after changing the active project; the environment variable does not update automatically.
 
-`gcloud` CLI commands (for example `gcloud compute ssh` or `gcloud container clusters get-credentials`) do **not** read `GOOGLE_CLOUD_PROJECT`; they use the `gcloud config` project or `CLOUDSDK_CORE_PROJECT`. Either pass `--project` explicitly or also export `CLOUDSDK_CORE_PROJECT="$GOOGLE_CLOUD_PROJECT"` in the same terminal:
+`gcloud` CLI commands (for example `gcloud compute ssh` or `gcloud container clusters get-credentials`) do **not** read `GOOGLE_CLOUD_PROJECT`; they use the `gcloud config` project. Reuse the exported variable once instead of exporting a second one:
 
 ```sh
-export CLOUDSDK_CORE_PROJECT="$GOOGLE_CLOUD_PROJECT"
+gcloud config set project "$GOOGLE_CLOUD_PROJECT"
 ```
+
+Alternatively pass `--project` to each gcloud command.
 
 ## Enable required APIs
 
