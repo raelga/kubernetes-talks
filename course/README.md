@@ -6,7 +6,7 @@ Standalone labs for containers, Kubernetes and cloud infrastructure.
 
 - [Infrastructure](infra/README.md): Terraform state, a basic EC2 instance, staged WordPress/MySQL behind an ALB and Azure/GCP comparison.
 - [Terraform: Create an S3 State Backend](infra/labs/aws/00-terraform-state/README.md): plan, apply and inspect one S3 bucket, then migrate its state from local to S3. Reuse this bucket for the EC2 and WordPress labs.
-- [Terraform infrastructure examples](terraform/): existing environment and cluster configurations.
+- [Terraform infrastructure examples](terraform/): existing environment and cluster configurations, including the [GKE class lab](terraform/gcp-gke/README.md) used by the networking and scheduling exercises.
 - [Containers](containers/README.md).
 - [Kubernetes](kubernetes/README.md).
 
