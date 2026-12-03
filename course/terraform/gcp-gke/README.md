@@ -83,6 +83,24 @@ Read the operation `statusMessage`; the common causes are:
 
 Do not start a second `apply` while one is running: it holds the state lock (`resource temporarily unavailable`). Cancel with `Ctrl+C`, fix the reported cause, keep the state and retry. Do not reduce the node count or machine type just for this lab without instructor approval, and do not delete resources created by other students.
 
+## Terraform finished but there are no nodes
+
+Check where you are looking before changing anything:
+
+```bash
+terraform output project_id                  # project Terraform used
+gcloud config get-value project              # project kubectl/gcloud use
+gcloud container clusters describe networking-lab --zone europe-west1-b \
+  --format='value(status,currentNodeCount)'
+gcloud container node-pools list --cluster networking-lab --zone europe-west1-b
+```
+
+- `currentNodeCount` greater than 0 means the nodes exist; if `kubectl get nodes` is empty, refresh credentials (next section) or you are looking at a different project. `project_id` and the gcloud project must match.
+- The cluster has `remove_default_node_pool = true`: between cluster creation and the node pool finishing it legitimately has 0 nodes. Wait for `terraform apply` to finish; do not run `kubectl` against a half-created cluster.
+- Only `terraform plan` was run, or the apply failed before the node-pool resource. Re-run `terraform apply` and read its output.
+- The optional `workload=affinity` pool is not created by default: it needs `-var affinity_pool_nodes=2` in both `plan` and `apply`.
+- A pool listed as `RUNNING` can still take a couple of minutes to register Nodes as `Ready`.
+
 ## Isolated kubectl access
 
 The following independent `KUBECONFIG` avoids modifying your usual context. Use an absolute path and keep it in this terminal throughout the exercises and cleanup. `get-credentials` uses the active `gcloud` identity and the project from `gcloud config set project`, which must have access to the cluster; the ADC authentication used by Terraform is independent.
