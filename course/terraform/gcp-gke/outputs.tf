@@ -20,5 +20,5 @@ output "zone" {
 
 output "affinity_pool_label" {
   description = "Label selector for the second node pool."
-  value       = var.affinity_pool_nodes > 0 ? "workload=affinity" : null
+  value       = var.affinity_pool_label == "" ? null : var.affinity_pool_label
 }

@@ -106,7 +106,7 @@ resource "google_container_cluster" "lab" {
 }
 
 resource "google_container_node_pool" "affinity" {
-  count      = var.affinity_pool_nodes > 0 ? 1 : 0
+  count      = var.affinity_pool_label == "" ? 0 : 1
   name       = "${var.cluster_name}-affinity-pool"
   location   = var.zone
   cluster    = google_container_cluster.lab.name
@@ -118,7 +118,7 @@ resource "google_container_node_pool" "affinity" {
     service_account = google_service_account.nodes.email
     oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
     labels = {
-      workload = "affinity"
+      (split("=", var.affinity_pool_label)[0]) = split("=", var.affinity_pool_label)[1]
     }
   }
 
