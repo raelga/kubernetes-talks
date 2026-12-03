@@ -87,14 +87,25 @@ variable "disk_size_gb" {
   }
 }
 
+variable "affinity_pool_label" {
+  description = "Label applied to the optional second node pool, as key=value. Empty (default) does not create the pool; use workload=affinity for the scheduling lab."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.affinity_pool_label == "" || can(regex("^[a-z0-9]([-a-z0-9.]*[a-z0-9])?=[a-z0-9]([-a-z0-9.]*[a-z0-9])?$", var.affinity_pool_label))
+    error_message = "Use an empty string or a key=value label such as workload=affinity."
+  }
+}
+
 variable "affinity_pool_nodes" {
-  description = "Nodes in the second pool labeled workload=affinity; 0 disables it."
+  description = "Nodes in the labeled affinity pool when it is enabled."
   type        = number
   default     = 2
 
   validation {
-    condition     = var.affinity_pool_nodes >= 0 && floor(var.affinity_pool_nodes) == var.affinity_pool_nodes && var.affinity_pool_nodes <= 4
-    error_message = "affinity_pool_nodes must be a whole number between 0 and 4."
+    condition     = var.affinity_pool_nodes >= 1 && floor(var.affinity_pool_nodes) == var.affinity_pool_nodes && var.affinity_pool_nodes <= 4
+    error_message = "affinity_pool_nodes must be a whole number between 1 and 4."
   }
 }
 
