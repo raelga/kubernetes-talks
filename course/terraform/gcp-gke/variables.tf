@@ -57,7 +57,7 @@ variable "machine_type" {
 variable "min_nodes" {
   description = "Minimum and initial number of nodes in the single zone."
   type        = number
-  default     = 2
+  default     = 3
 
   validation {
     condition     = var.min_nodes >= 1 && floor(var.min_nodes) == var.min_nodes && var.min_nodes <= var.max_nodes
@@ -68,7 +68,7 @@ variable "min_nodes" {
 variable "max_nodes" {
   description = "Maximum autoscaled node count in the single zone."
   type        = number
-  default     = 3
+  default     = 4
 
   validation {
     condition     = var.max_nodes >= 1 && floor(var.max_nodes) == var.max_nodes
