@@ -61,6 +61,19 @@ gcloud container clusters describe networking-lab --zone europe-west1-b \
   --format='value(status,statusMessage)'
 ```
 
+If the operation says `RUNNING` but `statusMessage` and `detail` are empty, GKE is retrying an underlying Compute Engine failure without surfacing it. Check the compute operations, cluster conditions and recent errors:
+
+```bash
+gcloud container operations describe OPERATION_ID --zone europe-west1-b \
+  --format=json | jq '{status, statusMessage, detail, progress}'
+gcloud container clusters describe networking-lab --zone europe-west1-b \
+  --format='value(status,statusMessage,conditions)'
+gcloud compute operations list --zones europe-west1-b --limit=10 \
+  --format='table(name,operationType,status,statusMessage)'
+gcloud logging read 'resource.type="gke_cluster" AND severity>=ERROR' \
+  --limit=20 --freshness=1h
+```
+
 Read the operation `statusMessage`; the common causes are:
 
 - `QUOTA_EXCEEDED`: not enough vCPU or IPs in the region. Three `e2-standard-4` nodes need 12 vCPU; the optional pool adds 2 vCPU per `e2-medium`. Check `gcloud compute regions describe europe-west1 --flatten='quotas[]' --format='table(quotas.metric,quotas.limit,quotas.usage)'` and look at `CPUS` and `E2_CPUS`.
