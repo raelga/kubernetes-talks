@@ -49,9 +49,9 @@ variable "cluster_api_allowed_cidrs" {
 }
 
 variable "machine_type" {
-  description = "Machine type for each node; adjust for workloads and regional availability."
+  description = "Machine type for the main pool; e2-medium is enough for the class exercises, use e2-standard-4 for Istio/monitoring."
   type        = string
-  default     = "e2-standard-4"
+  default     = "e2-medium"
 }
 
 variable "min_nodes" {
@@ -101,5 +101,5 @@ variable "affinity_pool_nodes" {
 variable "affinity_pool_machine_type" {
   description = "Machine type for the labeled affinity pool."
   type        = string
-  default     = "e2-medium"
+  default     = "e2-small"
 }
