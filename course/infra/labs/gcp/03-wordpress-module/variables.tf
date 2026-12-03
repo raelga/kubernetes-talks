@@ -27,14 +27,12 @@ variable "zone" {
 }
 
 variable "allowed_source_cidr" {
-  description = "Your current public IPv4 CIDR for SSH and HTTP; use /32 wherever possible."
+  description = "IPv4 CIDR allowed to reach SSH and HTTP. Defaults to any IPv4; set your public IP as /32 to restrict it."
   type        = string
+  default     = "0.0.0.0/0"
 
   validation {
-    condition = (
-      can(cidrhost(var.allowed_source_cidr, 0)) &&
-      can(regex("^[0-9.]+/(8|9|[12][0-9]|3[0-2])$", var.allowed_source_cidr))
-    )
-    error_message = "Use an IPv4 CIDR with a prefix between /8 and /32; prefer your public IP as /32."
+    condition     = can(cidrhost(var.allowed_source_cidr, 0)) && can(cidrnetmask(var.allowed_source_cidr))
+    error_message = "Use a valid IPv4 CIDR; prefer your public IP as /32."
   }
 }

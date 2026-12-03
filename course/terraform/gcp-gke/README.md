@@ -7,7 +7,7 @@ This directory creates **new, isolated** infrastructure with its own local Terra
 - Your own Google Cloud project with billing enabled, quota for GKE, Compute Engine, external IPs and load balancers, and permissions to enable APIs and manage GKE, networking, service accounts and project IAM. The operator also needs the `iam.serviceAccounts.actAs` permission on the node service account. Ask your administrator for appropriate permissions if the project is restricted; do not store service account keys in Git.
 - Terraform >= 1.9 and < 2.0, Google Cloud CLI (`gcloud`), `kubectl` and the `gke-gcloud-auth-plugin` component. Consult the Google Cloud CLI installation instructions for your system.
 - Enable the Kubernetes Engine, Compute Engine, IAM, Cloud Resource Manager and Service Usage APIs in the project (for example, after exporting `GOOGLE_PROJECT`, using `gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$GOOGLE_PROJECT"`). This may require additional permissions. Terraform does not disable these APIs when the lab is destroyed.
-- Identify your public IPv4 egress address and specify it as a `/32` CIDR. The cluster API is public but restricted to the configured networks; update the CIDR with Terraform if you change networks or VPNs. Avoid `0.0.0.0/0`. This restriction does **not** protect public Services or Ingresses created in the exercises.
+- The cluster API is public and `cluster_api_allowed_cidrs` defaults to `0.0.0.0/0`, so any IPv4 can reach it; Kubernetes authentication and RBAC are still required. Set your public egress IPv4 as a `/32` CIDR to restrict it, and update the CIDR with Terraform if you change networks or VPNs. This restriction does **not** protect public Services or Ingresses created in the exercises.
 
 ### Costs and scope
 
@@ -28,14 +28,14 @@ gcloud auth application-default login
 gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$GOOGLE_PROJECT"
 ```
 
-Create `terraform.tfvars` locally, replacing the project and IP with your own. Do not copy the example IP literally or commit this file to Git:
+Create `terraform.tfvars` locally, replacing the project with yours. Do not commit this file to Git:
 
 ```hcl
-project_id                = "my-project-id"
-region                    = "europe-west1"
-zone                      = "europe-west1-b"
-cluster_api_allowed_cidrs = ["203.0.113.10/32"]
-# Optional: cluster_name, machine_type, min_nodes, max_nodes, disk_size_gb
+project_id = "my-project-id"
+region     = "europe-west1"
+zone       = "europe-west1-b"
+# cluster_api_allowed_cidrs defaults to ["0.0.0.0/0"]; use ["<your-public-ip>/32"] to restrict the API.
+# Optional: cluster_name, cluster_api_allowed_cidrs, machine_type, min_nodes, max_nodes, disk_size_gb
 ```
 
 `project_id` is optional. When it is omitted or `null`, the Google provider uses `GOOGLE_PROJECT`, `GOOGLE_CLOUD_PROJECT` or `GCLOUD_PROJECT`; it does **not** read the `gcloud config` project. Without the variable, `terraform plan` fails with `project: required field is not set`. The outputs show the resolved value.
