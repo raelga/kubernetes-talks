@@ -17,3 +17,8 @@ output "zone" {
   description = "Zonal cluster location to use with gcloud."
   value       = google_container_cluster.lab.location
 }
+
+output "affinity_pool_label" {
+  description = "Label selector for the second node pool."
+  value       = var.affinity_pool_nodes > 0 ? "workload=affinity" : null
+}
