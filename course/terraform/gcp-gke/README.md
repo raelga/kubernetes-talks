@@ -53,13 +53,12 @@ Review the plan and accept only if the project, zone and resources are correct. 
 
 ## Isolated kubectl access
 
-The following independent `KUBECONFIG` avoids modifying your usual context. Use an absolute path and keep it in this terminal throughout the exercises and cleanup. `get-credentials` uses the active `gcloud` identity, which must have access to the cluster; the ADC authentication used by Terraform is independent.
+The following independent `KUBECONFIG` avoids modifying your usual context. Use an absolute path and keep it in this terminal throughout the exercises and cleanup. `get-credentials` uses the active `gcloud` identity and the project from `gcloud config set project`, which must have access to the cluster; the ADC authentication used by Terraform is independent.
 
 ```bash
 export KUBECONFIG="$PWD/kubeconfig"
 gcloud container clusters get-credentials "$(terraform output -raw cluster_name)" \
-  --location "$(terraform output -raw zone)" \
-  --project "$(terraform output -raw project_id)"
+  --location "$(terraform output -raw zone)"
 kubectl get nodes
 kubectl get storageclass
 ```
