@@ -19,14 +19,15 @@ GKE, machines, disks, IPs, load balancers, persistent storage, logs, metrics and
 
 ## Create the lab
 
-From this directory, set your actual project and authenticate both the CLI and Application Default Credentials (ADC); these are separate credentials. The Google provider does not read the `gcloud config` project, so export `GOOGLE_CLOUD_PROJECT`. Follow Google's interactive flow and verify that both identities have access to the project:
+From this directory, select the project once and authenticate both the CLI and Application Default Credentials (ADC); these are separate credentials. Follow Google's interactive flow and verify that both identities have access to the project:
 
 ```bash
-gcloud config set project "my-project-id"                                  # select the project once
-export GOOGLE_CLOUD_PROJECT="$(gcloud config get-value project)"           # Terraform reads this
+gcloud config set project "my-project-id"
 gcloud auth login
 gcloud auth application-default login
 ```
+
+Terraform resolves the project automatically: the `project_id` variable, then `GOOGLE_CLOUD_PROJECT`, then the active `gcloud config` project. Override it with `-var project_id=...` or the environment variable when needed; it fails with `no project value set` only if none of the three exists.
 
 Enable the required APIs only if the project does not already have them; this step needs Service Usage permissions and is unnecessary in a project prepared by the instructor:
 
@@ -39,17 +40,12 @@ No `terraform.tfvars` is required: every input has a default and the project com
 The cluster, network, subnet and service account names must be available in your project; change `cluster_name` to avoid collisions. The subnet range is `10.30.0.0/20`, the pod range is `10.31.0.0/16` and the Service range is `10.32.0.0/20`; check that they do not overlap connected networks. A dedicated service account is created for the nodes with the GKE node role; no downloaded keys are used. The infrastructure and its state belong exclusively to this directory.
 
 ```bash
-echo "$GOOGLE_CLOUD_PROJECT"   # must print the project id
 terraform init
 terraform plan
 terraform apply
 ```
 
-Terraform runs in the same terminal where you exported the variable; a new shell, another terminal or an IDE that does not inherit it produces `no project value set`. To avoid depending on the export, pass it inline:
-
-```bash
-GOOGLE_CLOUD_PROJECT="$(gcloud config get-value project)" terraform plan
-```
+Run one Terraform command at a time: a running `apply` holds the state lock and other invocations fail with `resource temporarily unavailable`. Use the same working directory for apply and destroy, and confirm the plan targets the project returned by `terraform output project_id`.
 
 Review the plan and accept only if the project, zone and resources are correct. Creation takes several minutes. Retain `.terraform.lock.hcl` for reproducibility and protect the local state: it may contain sensitive information. Do not delete or share `terraform.tfstate` while resources exist; do not copy it from another lab.
 
