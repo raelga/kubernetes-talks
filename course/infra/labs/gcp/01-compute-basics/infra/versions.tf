@@ -8,9 +8,9 @@ terraform {
     }
   }
 
-  backend "gcs" {
-    prefix = "gcp/compute-basics"
-  }
+  # backend "gcs" {
+  #   prefix = "gcp/compute-basics"
+  # }
 }
 
 provider "google" {
