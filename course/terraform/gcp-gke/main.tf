@@ -14,6 +14,8 @@ provider "google" {
   region  = var.region
 }
 
+data "google_project" "current" {}
+
 resource "google_compute_network" "lab" {
   name                    = "${var.cluster_name}-network"
   auto_create_subnetworks = false
@@ -44,7 +46,7 @@ resource "google_service_account" "nodes" {
 }
 
 resource "google_project_iam_member" "nodes" {
-  project = var.project_id
+  project = data.google_project.current.project_id
   role    = "roles/container.defaultNodeServiceAccount"
   member  = "serviceAccount:${google_service_account.nodes.email}"
 }

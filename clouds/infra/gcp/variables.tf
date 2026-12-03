@@ -1,7 +1,12 @@
 variable "project_id" {
-  description = "GCP project that owns the lab cluster."
+  description = "GCP project that owns the lab cluster. Leave null to use the provider default from GOOGLE_PROJECT, GOOGLE_CLOUD_PROJECT or GCLOUD_PROJECT."
   type        = string
-  default     = "bcncloud-gke"
+  default     = null
+
+  validation {
+    condition     = var.project_id == null || length(trimspace(var.project_id)) > 0
+    error_message = "Provide a GCP project ID or leave the variable unset."
+  }
 }
 
 variable "region" {

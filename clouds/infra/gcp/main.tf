@@ -15,6 +15,8 @@ provider "google" {
   zone    = var.zone
 }
 
+data "google_project" "current" {}
+
 locals {
   cluster_name = "clouds-gke"
   common_labels = {

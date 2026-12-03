@@ -1,6 +1,6 @@
 output "project_id" {
-  description = "Project containing the lab cluster."
-  value       = var.project_id
+  description = "Project containing the lab cluster, resolved from the provider when not set explicitly."
+  value       = data.google_project.current.project_id
 }
 
 output "cluster_name" {
