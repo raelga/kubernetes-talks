@@ -17,6 +17,19 @@ By default there are 3 to 4 `e2-medium` nodes in the main pool (use `machine_typ
 
 GKE, machines, disks, IPs, load balancers, persistent storage, logs, metrics and traffic can incur charges while they exist, including resources created by Kubernetes. Check actual prices and costs for your region and project, configure budgets and alerts, and review billing: reporting may be delayed and a budget **does not stop** spending. Destroy the lab when finished. Do not assume free credits will cover everything.
 
+### Low-cost cluster
+
+For a demo where availability does not matter, run a single small node (replica-heavy exercises may leave Pods `Pending`):
+
+```bash
+terraform apply -var min_nodes=1 -var max_nodes=2 \
+  -var machine_type=e2-small -var disk_size_gb=30
+```
+
+The zonal cluster-management fee is waived for one cluster under the GKE free tier, but nodes, disks, external IPs and load balancers are still billed. Do not use this size for Istio, monitoring or the full replica exercises. Pass the same variables to `destroy`.
+
+These labs keep Terraform state **locally** for simplicity. In production, use a remote backend with locking (for example GCS) and never commit state; local state may contain sensitive values.
+
 ## Create the lab
 
 From this directory, select the project once and authenticate both the CLI and Application Default Credentials (ADC); these are separate credentials. Follow Google's interactive flow and verify that both identities have access to the project:
