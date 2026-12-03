@@ -1,10 +1,11 @@
 variable "project_id" {
-  description = "Billing-enabled Google Cloud project ID owned by the student."
+  description = "Billing-enabled Google Cloud project ID owned by the student. Leave null to use the provider default from GOOGLE_PROJECT, GOOGLE_CLOUD_PROJECT or GCLOUD_PROJECT."
   type        = string
+  default     = null
 
   validation {
-    condition     = length(trimspace(var.project_id)) > 0
-    error_message = "Provide a Google Cloud project ID."
+    condition     = var.project_id == null || length(trimspace(var.project_id)) > 0
+    error_message = "Provide a Google Cloud project ID or leave the variable unset."
   }
 }
 

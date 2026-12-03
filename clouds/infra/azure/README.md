@@ -39,7 +39,7 @@ az account set --subscription k8s-talk
 az account show --query '{name:name,id:id,state:state}' --output table
 ```
 
-Terraform also defaults to this subscription ID; choosing another CLI subscription does not override the Terraform input. Never print/commit credentials.
+Terraform uses `ARM_SUBSCRIPTION_ID` or the authenticated CLI context when `subscription_id` is unset. To pin the intended lab subscription, export `ARM_SUBSCRIPTION_ID` or pass `-var subscription_id=...`; selecting another CLI subscription changes the provider default. Never print/commit credentials.
 
 ## Review a plan
 

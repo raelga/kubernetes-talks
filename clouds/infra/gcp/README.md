@@ -16,6 +16,8 @@ Follow the [execution guide](../../RUNBOOK.md) for the demonstration and [detail
 | API | Public IPv4 `0.0.0.0/0` by default; optional `cluster_api_allowed_cidrs` override |
 | kubectl context | `gke` |
 
+`project_id` may be left unset: the Google provider then uses `GOOGLE_PROJECT`, `GOOGLE_CLOUD_PROJECT` or `GCLOUD_PROJECT` (it does not read the `gcloud config` project). For this demo, export `GOOGLE_PROJECT=bcncloud-gke` or pass `-var project_id=bcncloud-gke` so Terraform cannot target another project; the `configure_kubectl` output shows the resolved project.
+
 This zonal single-worker demo is not production HA. Keep one app replica in the single `guestbook` Deployment on its 940m-allocatable worker; local Redis requests 25m CPU/64Mi. Do not add capacity, resize or change paid plans. Both modes use the same stable LoadBalancer Service (`app=guestbook`) and digest-pinned public Docker Hub image. Configure Cloudflare once; mode rollouts do not change origins. Existing differently named apps are not renamed here: migration requires separate approval, new Service addresses and a one-time origin update. No live deployment is authorized. Local messages are not migrated to D1.
 
 ## Personal credentials and prerequisites
