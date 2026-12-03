@@ -6,7 +6,7 @@ This directory creates **new, isolated** infrastructure with its own local Terra
 
 - Your own Google Cloud project with billing enabled, quota for GKE, Compute Engine, external IPs and load balancers, and permissions to enable APIs and manage GKE, networking, service accounts and project IAM. The operator also needs the `iam.serviceAccounts.actAs` permission on the node service account. Ask your administrator for appropriate permissions if the project is restricted; do not store service account keys in Git.
 - Terraform >= 1.9 and < 2.0, Google Cloud CLI (`gcloud`), `kubectl` and the `gke-gcloud-auth-plugin` component. Consult the Google Cloud CLI installation instructions for your system.
-- Enable the Kubernetes Engine, Compute Engine, IAM, Cloud Resource Manager and Service Usage APIs in the project (for example, using `gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$PROJECT_ID"`). This may require additional permissions. Terraform does not disable these APIs when the lab is destroyed.
+- Enable the Kubernetes Engine, Compute Engine, IAM, Cloud Resource Manager and Service Usage APIs in the project (for example, after exporting `GOOGLE_PROJECT`, using `gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$GOOGLE_PROJECT"`). This may require additional permissions. Terraform does not disable these APIs when the lab is destroyed.
 - Identify your public IPv4 egress address and specify it as a `/32` CIDR. The cluster API is public but restricted to the configured networks; update the CIDR with Terraform if you change networks or VPNs. Avoid `0.0.0.0/0`. This restriction does **not** protect public Services or Ingresses created in the exercises.
 
 ### Costs and scope
@@ -22,11 +22,10 @@ GKE, machines, disks, IPs, load balancers, persistent storage, logs, metrics and
 From this directory, set your actual project and authenticate both the CLI and Application Default Credentials (ADC); these are separate credentials. The Google provider does not read the `gcloud config` project, so export `GOOGLE_PROJECT` (or pass `project_id` in `terraform.tfvars`). Follow Google's interactive flow and verify that both identities have access to the project:
 
 ```bash
-export PROJECT_ID="my-project-id"
-export GOOGLE_PROJECT="$PROJECT_ID"   # required unless project_id is set in terraform.tfvars
+export GOOGLE_PROJECT="my-project-id"   # required unless project_id is set in terraform.tfvars
 gcloud auth login
 gcloud auth application-default login
-gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$PROJECT_ID"
+gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$GOOGLE_PROJECT"
 ```
 
 Create `terraform.tfvars` locally, replacing the project and IP with your own. Do not copy the example IP literally or commit this file to Git:
