@@ -1,5 +1,5 @@
 variable "project_id" {
-  description = "Billing-enabled Google Cloud project ID owned by the student. Leave null to use the provider default from GOOGLE_PROJECT, GOOGLE_CLOUD_PROJECT or GCLOUD_PROJECT."
+  description = "Billing-enabled Google Cloud project ID owned by the student. Leave null to use GOOGLE_CLOUD_PROJECT."
   type        = string
   default     = null
 

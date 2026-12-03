@@ -1,5 +1,5 @@
 variable "project_id" {
-  description = "GCP project that owns the lab cluster. Leave null to use the provider default from GOOGLE_PROJECT, GOOGLE_CLOUD_PROJECT or GCLOUD_PROJECT."
+  description = "GCP project that owns the lab cluster. Leave null to use GOOGLE_CLOUD_PROJECT."
   type        = string
   default     = null
 
