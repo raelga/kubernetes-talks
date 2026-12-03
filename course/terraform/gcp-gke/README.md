@@ -101,6 +101,26 @@ gcloud container node-pools list --cluster networking-lab --zone europe-west1-b
 - The optional `workload=affinity` pool is not created by default: it needs `-var affinity_pool_nodes=2` in both `plan` and `apply`.
 - A pool listed as `RUNNING` can still take a couple of minutes to register Nodes as `Ready`.
 
+## Node pool creation fails
+
+If `terraform apply` errors on `google_container_node_pool`, keep the error text and check the GKE operation; the API message names the cause:
+
+```bash
+gcloud container operations list --zone europe-west1-b \
+  --filter='operationType=CREATE_NODE_POOL' --format='table(name,status,statusMessage)'
+gcloud container node-pools list --cluster networking-lab --zone europe-west1-b
+```
+
+Common errors and what to do:
+
+- `QUOTA_EXCEEDED` / `ZONE_RESOURCE_POOL_EXHAUSTED`: the region or zone cannot fit the pool. Do not shrink the lab on your own; report it to the instructor.
+- `PERMISSION_DENIED`: the node service account is missing `roles/container.defaultNodeServiceAccount` or the identity lacks `iam.serviceAccounts.actAs`. IAM changes can take a few minutes to propagate; re-run `terraform apply` (it is idempotent) after waiting.
+- `ALREADY_EXISTS`: a node pool with that name survived an interrupted apply. Inspect it with `gcloud container node-pools list`; only delete the lab's own leftover after instructor approval, then re-apply. Never delete the Terraform state or use `terraform taint` to work around it.
+- `container.googleapis.com` disabled: enable the APIs (see Create the lab) and re-apply.
+- Concurrent runs: another `apply`/`plan` holds the state lock; wait or stop it before retrying.
+
+After fixing the cause, run `terraform apply` again. It keeps the already-created network, cluster and service account and retries only the missing pool.
+
 ## Isolated kubectl access
 
 The following independent `KUBECONFIG` avoids modifying your usual context. Use an absolute path and keep it in this terminal throughout the exercises and cleanup. `get-credentials` uses the active `gcloud` identity and the project from `gcloud config set project`, which must have access to the cluster; the ADC authentication used by Terraform is independent.
