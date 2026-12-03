@@ -17,6 +17,7 @@ Complete the [Google Cloud bootstrap](../README.md#sign-in-for-terraform) in thi
 ```sh
 cd course/infra/labs/gcp/00-terraform-state
 gcloud config get-value project
+echo "$GOOGLE_CLOUD_PROJECT"   # Terraform targets this, not the gcloud config project
 terraform init
 terraform plan
 ```
