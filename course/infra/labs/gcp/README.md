@@ -88,6 +88,12 @@ $env:GOOGLE_CLOUD_PROJECT = gcloud config get-value project
 
 Confirm the active project is approved. Repeat this step in each new terminal or after changing the active project; the environment variable does not update automatically.
 
+`gcloud` CLI commands (for example `gcloud compute ssh` or `gcloud container clusters get-credentials`) do **not** read `GOOGLE_CLOUD_PROJECT`; they use the `gcloud config` project or `CLOUDSDK_CORE_PROJECT`. Either pass `--project` explicitly or also export `CLOUDSDK_CORE_PROJECT="$GOOGLE_CLOUD_PROJECT"` in the same terminal:
+
+```sh
+export CLOUDSDK_CORE_PROJECT="$GOOGLE_CLOUD_PROJECT"
+```
+
 ## Enable required APIs
 
 Google Cloud services require their APIs to be enabled in the project. Check the lab prerequisites first; enabling services can require Service Usage permissions and must be authorized by the project owner. For the Compute Engine and OS Login demonstration, replace `PROJECT_ID` and run:
