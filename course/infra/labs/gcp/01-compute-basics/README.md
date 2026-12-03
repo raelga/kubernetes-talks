@@ -51,10 +51,10 @@ Startup can take several minutes after Terraform reports creation. The page shou
 
 ## 3. Connect and inspect
 
-Use OS Login rather than manually sharing SSH private keys. `gcloud compute ssh` creates or uses a local SSH key and associates its public key with your OS Login identity. Verify the active project and host key fingerprint before connecting. On Windows, use PowerShell with OpenSSH; on macOS, use Terminal. If you changed the zone, use that zone below:
+Use OS Login rather than manually sharing SSH private keys. `gcloud compute ssh` creates or uses a local SSH key and associates its public key with your OS Login identity. The CLI reads the `gcloud config` project, which may differ from `GOOGLE_CLOUD_PROJECT`, so pass `--project` explicitly. Verify the host key fingerprint before connecting. On Windows, use PowerShell with OpenSSH; on macOS, use Terminal. If you changed the zone, use that zone below:
 
 ```sh
-gcloud compute ssh compute-basics-vm --zone=us-west1-b
+gcloud compute ssh compute-basics-vm --zone=us-west1-b --project="$GOOGLE_CLOUD_PROJECT"
 ```
 
 Inside the VM:
