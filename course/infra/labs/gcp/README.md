@@ -98,7 +98,7 @@ Alternatively pass `--project` to each gcloud command.
 
 ## Enable required APIs
 
-Google Cloud services require their APIs to be enabled in the project. Check the lab prerequisites first; enabling services can require Service Usage permissions and must be authorized by the project owner. For the Compute Engine and OS Login demonstration, replace `PROJECT_ID` and run:
+Google Cloud services require their APIs to be enabled in the project. Check the lab prerequisites first; enabling services can require Service Usage permissions and must be authorized by the project owner. For the Compute Engine and OS Login demonstration, with the project selected above, run:
 
 ```sh
 gcloud services enable compute.googleapis.com oslogin.googleapis.com
