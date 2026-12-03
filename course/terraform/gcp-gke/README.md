@@ -54,7 +54,8 @@ Review the plan and accept only if the project, zone and resources are correct. 
 Cluster and node-pool creation normally takes 5–10 minutes. If it is still creating after 15–20 minutes, the operation is retrying a failed node:
 
 ```bash
-gcloud container operations list --zone europe-west1-b --cluster networking-lab
+gcloud container operations list --zone europe-west1-b \
+  --filter='operationType=CREATE_NODE_POOL' --format='table(name,status)'
 gcloud container operations describe OPERATION_ID --zone europe-west1-b
 gcloud container clusters describe networking-lab --zone europe-west1-b \
   --format='value(status,statusMessage)'
@@ -62,7 +63,7 @@ gcloud container clusters describe networking-lab --zone europe-west1-b \
 
 Read the operation `statusMessage`; the common causes are:
 
-- `QUOTA_EXCEEDED`: not enough vCPU or IPs in the region. Three `e2-standard-4` nodes need 12 vCPU; the optional pool adds 2 vCPU per `e2-medium`. Check `gcloud compute regions describe europe-west1 --format='table(quotas.metric,quotas.limit,quotas.usage)'`.
+- `QUOTA_EXCEEDED`: not enough vCPU or IPs in the region. Three `e2-standard-4` nodes need 12 vCPU; the optional pool adds 2 vCPU per `e2-medium`. Check `gcloud compute regions describe europe-west1 --flatten='quotas[]' --format='table(quotas.metric,quotas.limit,quotas.usage)'` and look at `CPUS` and `E2_CPUS`.
 - `ZONE_RESOURCE_POOL_EXHAUSTED`: no capacity for that machine type in the zone. Retry later or ask the instructor before changing region, zone or machine type.
 - `PERMISSION_DENIED`: the node service account lacks `roles/container.defaultNodeServiceAccount` or IAM has not propagated yet.
 - Exhausted pod or Service ranges in the subnet; the defaults (`/16` and `/20`) are large, but check if you changed them.
