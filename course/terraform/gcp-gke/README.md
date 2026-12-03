@@ -6,7 +6,7 @@ This directory creates **new, isolated** infrastructure with its own local Terra
 
 - Your own Google Cloud project with billing enabled, quota for GKE, Compute Engine, external IPs and load balancers, and permissions to enable APIs and manage GKE, networking, service accounts and project IAM. The operator also needs the `iam.serviceAccounts.actAs` permission on the node service account. Ask your administrator for appropriate permissions if the project is restricted; do not store service account keys in Git.
 - Terraform >= 1.9 and < 2.0, Google Cloud CLI (`gcloud`), `kubectl` and the `gke-gcloud-auth-plugin` component. Consult the Google Cloud CLI installation instructions for your system; on macOS, `brew install --cask google-cloud-sdk` plus `brew install terraform kubectl` works. On Windows, install and run everything **inside WSL** (`wsl --install -d Ubuntu`), using the Linux packages and `export`; do not mix Windows `gcloud`/`kubectl` with a WSL Terraform state or kubeconfig.
-- Enable the Kubernetes Engine, Compute Engine, IAM, Cloud Resource Manager and Service Usage APIs in the project (for example, after exporting `GOOGLE_PROJECT`, using `gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$GOOGLE_PROJECT"`). This may require additional permissions. Terraform does not disable these APIs when the lab is destroyed.
+- Enable the Kubernetes Engine, Compute Engine, IAM, Cloud Resource Manager and Service Usage APIs in the project (for example, after exporting `GOOGLE_CLOUD_PROJECT`, using `gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$GOOGLE_CLOUD_PROJECT"`). This may require additional permissions. Terraform does not disable these APIs when the lab is destroyed.
 - The cluster API is public and `cluster_api_allowed_cidrs` defaults to `0.0.0.0/0`, so any IPv4 can reach it; Kubernetes authentication and RBAC are still required. Set your public egress IPv4 as a `/32` CIDR to restrict it, and update the CIDR with Terraform if you change networks or VPNs. This restriction does **not** protect public Services or Ingresses created in the exercises.
 
 ### Costs and scope
@@ -19,14 +19,14 @@ GKE, machines, disks, IPs, load balancers, persistent storage, logs, metrics and
 
 ## Create the lab
 
-From this directory, set your actual project and authenticate both the CLI and Application Default Credentials (ADC); these are separate credentials. The Google provider does not read the `gcloud config` project, so export `GOOGLE_PROJECT` (or pass `project_id` in `terraform.tfvars`). Follow Google's interactive flow and verify that both identities have access to the project:
+From this directory, set your actual project and authenticate both the CLI and Application Default Credentials (ADC); these are separate credentials. The Google provider does not read the `gcloud config` project, so export `GOOGLE_CLOUD_PROJECT` (or pass `project_id` in `terraform.tfvars`). Follow Google's interactive flow and verify that both identities have access to the project:
 
 ```bash
-export GOOGLE_PROJECT="my-project-id"   # required unless project_id is set in terraform.tfvars
-gcloud config set project "$GOOGLE_PROJECT"   # gcloud ignores GOOGLE_PROJECT
+export GOOGLE_CLOUD_PROJECT="my-project-id"   # required unless project_id is set in terraform.tfvars
+gcloud config set project "$GOOGLE_CLOUD_PROJECT"   # gcloud ignores GOOGLE_CLOUD_PROJECT
 gcloud auth login
 gcloud auth application-default login
-gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$GOOGLE_PROJECT"
+gcloud services enable container.googleapis.com compute.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project "$GOOGLE_CLOUD_PROJECT"
 ```
 
 Create `terraform.tfvars` locally, replacing the project with yours. Do not commit this file to Git:
@@ -39,7 +39,7 @@ zone       = "europe-west1-b"
 # Optional: cluster_name, cluster_api_allowed_cidrs, machine_type, min_nodes, max_nodes, disk_size_gb
 ```
 
-`project_id` is optional. When it is omitted or `null`, the Google provider uses `GOOGLE_PROJECT`, `GOOGLE_CLOUD_PROJECT` or `GCLOUD_PROJECT`; it does **not** read the `gcloud config` project. Without the variable, `terraform plan` fails with `project: required field is not set`. The outputs show the resolved value.
+`project_id` is optional. When it is omitted or `null`, the Google provider uses `GOOGLE_CLOUD_PROJECT`; it does **not** read the `gcloud config` project. Without the variable, `terraform plan` fails with `project: required field is not set`. The outputs show the resolved value.
 
 The cluster, network, subnet and service account names must be available in your project; change `cluster_name` to avoid collisions. The subnet range is `10.30.0.0/20`, the pod range is `10.31.0.0/16` and the Service range is `10.32.0.0/20`; check that they do not overlap connected networks. A dedicated service account is created for the nodes with the GKE node role; no downloaded keys are used. The infrastructure and its state belong exclusively to this directory.
 
