@@ -101,8 +101,8 @@ Alternatively pass `--project` to each gcloud command.
 Google Cloud services require their APIs to be enabled in the project. Check the lab prerequisites first; enabling services can require Service Usage permissions and must be authorized by the project owner. For the Compute Engine and OS Login demonstration, replace `PROJECT_ID` and run:
 
 ```sh
-gcloud services enable compute.googleapis.com oslogin.googleapis.com --project=PROJECT_ID
-gcloud services list --enabled --project=PROJECT_ID
+gcloud services enable compute.googleapis.com oslogin.googleapis.com
+gcloud services list --enabled
 ```
 
 Alternatively, use **APIs & Services → Library** in Google Cloud Console and enable the required APIs in the selected project. See [Google's API enablement guide](https://cloud.google.com/service-usage/docs/enable-disable). API enablement alone does not grant OS Login IAM permissions or guarantee that organization policies allow the lab. Service usage can incur charges; do not disable shared APIs during lab cleanup.
