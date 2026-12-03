@@ -49,7 +49,9 @@ Run one Terraform command at a time: a running `apply` holds the state lock and 
 
 Review the plan and accept only if the project, zone and resources are correct. Creation takes several minutes. Retain `.terraform.lock.hcl` for reproducibility and protect the local state: it may contain sensitive information. Do not delete or share `terraform.tfstate` while resources exist; do not copy it from another lab.
 
+## Troubleshooting
 
+### No nodes after apply
 
 ```bash
 terraform output project_id                  # project Terraform used
