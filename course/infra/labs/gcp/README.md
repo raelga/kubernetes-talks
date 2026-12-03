@@ -37,6 +37,8 @@ gcloud auth list
 gcloud config get-value project
 ```
 
+`gcloud config set project` only configures the CLI. Terraform does **not** read that value, so export `GOOGLE_CLOUD_PROJECT` (next section) or pass `project_id` explicitly; otherwise the plan fails with `project: required field is not set`.
+
 Confirm the project has an approved billing account in **Billing → My projects**. See [Google's billing guide](https://cloud.google.com/billing/docs/how-to/modify-project).
 
 ## Sign in for Terraform
@@ -49,7 +51,7 @@ gcloud auth application-default login
 
 If Terraform reports a different account or a permission error, check for `GOOGLE_APPLICATION_CREDENTIALS` or service-account impersonation overriding ADC. The account needs permissions in the selected project. Never share credentials or authentication links.
 
-Set the Terraform provider's project from the active `gcloud` configuration.
+Set the Terraform provider's project explicitly: the provider does not read the `gcloud config` project.
 
 macOS:
 
