@@ -9,7 +9,7 @@ spec:
   ports:
     - port: 80
       targetPort: http-server
-      nodePort: 30080
+      nodePort: 30081
   selector:
     app: cats
   type: NodePort
