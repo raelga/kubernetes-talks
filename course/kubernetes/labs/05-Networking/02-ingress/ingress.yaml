@@ -7,8 +7,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: cats.local
-      http:
+    - http:
         paths:
           - path: /blanca
             pathType: Prefix
