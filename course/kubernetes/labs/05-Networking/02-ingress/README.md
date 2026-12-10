@@ -40,6 +40,8 @@ kubectl get ingress cats
 
 ## Test the routing
 
+The Ingress has no `host` rule, so any HTTP host works; requests can go directly to the load balancer.
+
 With the EKS load balancer:
 
 ```sh
@@ -47,8 +49,7 @@ LB=$(kubectl -n ingress-nginx get service ingress-nginx-controller \
   -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
 for cat in blanca lia liam neu gatet; do
   printf '%s: ' "$cat"
-  curl -s -o /dev/null -w '%{http_code}\n' \
-    -H 'Host: cats.local' "http://${LB}/${cat}"
+  curl -s -o /dev/null -w '%{http_code}\n' "http://${LB}/${cat}"
 done
 ```
 
