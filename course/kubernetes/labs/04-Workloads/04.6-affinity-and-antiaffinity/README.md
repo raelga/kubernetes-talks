@@ -11,7 +11,7 @@ By default the Kubernetes scheduler places Pods on any node with enough resource
 
 ## Part 1 — Node selector
 
-`hostname-node-selector-deployment.yaml` uses `nodeSelector: workload: affinity`, so its Pod only lands on nodes carrying that label.
+`01-node-selector.yaml` uses `nodeSelector: workload: affinity`, so its Pod only lands on nodes carrying that label.
 
 On GKE, create the labeled pool first (the same `-var` is required when destroying):
 
@@ -30,7 +30,7 @@ kubectl get nodes -l workload=affinity -L workload
 Without a labeled node the Pod stays `Pending`, which is the failure mode this exercise demonstrates:
 
 ```sh
-kubectl apply -f hostname-node-selector-deployment.yaml
+kubectl apply -f 01-node-selector.yaml
 kubectl get pods -l app=hostname-node-selector
 kubectl describe pod -l app=hostname-node-selector | grep -A2 Events
 ```
@@ -49,7 +49,7 @@ Remove the label (`kubectl label node WORKER_NODE workload-`) to watch the Pod s
 
 ### Node affinity
 
-`hostname-node-affinity-deployment.yaml` expresses the same target with node affinity instead of `nodeSelector`:
+`02-node-affinity.yaml` expresses the same target with node affinity instead of `nodeSelector`:
 
 ```yaml
 nodeAffinity:
@@ -64,19 +64,19 @@ nodeAffinity:
 Apply it and check where the Pods land:
 
 ```sh
-kubectl apply -f hostname-node-affinity-deployment.yaml
+kubectl apply -f 02-node-affinity.yaml
 kubectl get pods -l app=hostname-node-affinity -o wide
 ```
 
 The Pods run only on nodes labeled `workload=affinity`; without such a node they stay `Pending`. `matchExpressions` supports `In`, `NotIn`, `Exists` and `DoesNotExist`, and `preferredDuringSchedulingIgnoredDuringExecution` makes the rule soft. Delete the Deployment when finished:
 
 ```sh
-kubectl delete -f hostname-node-affinity-deployment.yaml
+kubectl delete -f 02-node-affinity.yaml
 ```
 
 ### Preferred node affinity
 
-`hostname-preferred-node-affinity-deployment.yaml` uses `preferredDuringSchedulingIgnoredDuringExecution` instead of a required rule:
+`03-preferred-node-affinity.yaml` uses `preferredDuringSchedulingIgnoredDuringExecution` instead of a required rule:
 
 ```yaml
 nodeAffinity:
@@ -92,7 +92,7 @@ nodeAffinity:
 The scheduler tries to place the Pods on `workload=affinity` nodes, but they run anywhere if those nodes cannot fit them:
 
 ```sh
-kubectl apply -f hostname-preferred-node-affinity-deployment.yaml
+kubectl apply -f 03-preferred-node-affinity.yaml
 kubectl get nodes -L workload
 kubectl get pods -l app=hostname-preferred-node-affinity -o wide
 ```
@@ -100,15 +100,15 @@ kubectl get pods -l app=hostname-preferred-node-affinity -o wide
 With three replicas and two affinity nodes, at least one Pod lands on another node; none stays `Pending`. Compare it with the required rule above, which would keep the Pod `Pending` instead of relaxing the placement.
 
 ```sh
-kubectl delete -f hostname-preferred-node-affinity-deployment.yaml
+kubectl delete -f 03-preferred-node-affinity.yaml
 ```
 
 ## Part 2 — Pod affinity and anti-affinity
 
-`hostname-affinity-deployment.yaml` uses **podAffinity** (3 replicas that prefer to sit together) and `hostname-antiaffinity-deployment.yaml` uses **podAntiAffinity** (3 replicas that prefer to spread). Both use `preferredDuringScheduling…` so they are soft preferences, not hard requirements.
+`04-pod-affinity.yaml` uses **podAffinity** (3 replicas that prefer to sit together) and `05-pod-antiaffinity.yaml` uses **podAntiAffinity** (3 replicas that prefer to spread). Both use `preferredDuringScheduling…` so they are soft preferences, not hard requirements.
 
 ```sh
-kubectl apply -f hostname-affinity-deployment.yaml -f hostname-antiaffinity-deployment.yaml
+kubectl apply -f 04-pod-affinity.yaml -f 05-pod-antiaffinity.yaml
 kubectl rollout status deployment/hostname-affinity
 kubectl rollout status deployment/hostname-anti-affinity
 ```
@@ -159,10 +159,10 @@ hostname-affinity-5c679c5877-cnbl6   0/1     Pending   <none>
 hostname-affinity-5c679c5877-hxq4x   0/1     Pending   <none>
 ```
 
-Now deploy `hostname-toleration-deployment.yaml`, whose Pods **tolerate** `area=vip:NoExecute` — they are allowed back onto the tainted node:
+Now deploy `06-toleration.yaml`, whose Pods **tolerate** `area=vip:NoExecute` — they are allowed back onto the tainted node:
 
 ```sh
-kubectl apply -f hostname-toleration-deployment.yaml
+kubectl apply -f 06-toleration.yaml
 kubectl get pods -l app=hostname-tolerations -o=custom-columns=NODE:.spec.nodeName,NAME:.metadata.name
 ```
 

@@ -23,13 +23,13 @@ kubectl patch deployment hostname-node-selector -p '{"spec":{"template":{"spec":
 ### Test the node affinity
 
 ```
-kubectl apply -f hostname-affinity-deployment.yaml
+kubectl apply -f 04-pod-affinity.yaml
 ```
 
 ### Test the node anti-affinity
 
 ```
-kubectl apply -f hostname-antiaffinity-deployment.yaml
+kubectl apply -f 05-pod-antiaffinity.yaml
 ```
 
 ### Wrapping up
@@ -60,5 +60,5 @@ kubectl taint nodes ${TOP_NODE} area=vip:NoExecute
 ### Deploy a VIP deployment
 
 ```
-kubectl apply -f 26-Kubernetes/labs/06-Deployments/labs/07-affinity-and-antiaffinity/hostname-toleration-deployment.yaml
+kubectl apply -f 06-toleration.yaml
 ```
