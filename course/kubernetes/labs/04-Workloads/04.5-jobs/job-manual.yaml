@@ -5,7 +5,8 @@ metadata:
   labels:
     app: hello
 spec:
-  completions: 1
+  completions: 5
+  parallelism: 2
   template:
     metadata:
       labels:
