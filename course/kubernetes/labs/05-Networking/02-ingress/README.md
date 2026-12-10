@@ -98,33 +98,26 @@ helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-contro
 
 The controller needs IAM permissions: normally an IRSA role with `AWSLoadBalancerControllerIAMPolicy`. In AWS Academy, `iam:CreateRole` is often denied; the controller can run with the node role instead (no service-account annotation), provided that role can manage ELB/EC2 resources.
 
-An Ingress for ALB must use host or path rules (ALB does not rewrite paths) and either tagged subnets or explicit subnet IDs:
-
-```yaml
-metadata:
-  annotations:
-    alb.ingress.kubernetes.io/scheme: internet-facing
-    alb.ingress.kubernetes.io/target-type: ip
-    alb.ingress.kubernetes.io/subnets: subnet-a,subnet-b,subnet-c
-spec:
-  ingressClassName: alb
-  rules:
-    - host: blanca.cats.local
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: cat-blanca
-                port:
-                  number: 80
-```
+The controller can route by path like nginx, but ALB does not strip prefixes by default. `ingress-alb.yaml` adds one `url-rewrite` transform per Service:
 
 ```sh
+kubectl apply -f ingress-alb.yaml
 ALB=$(kubectl get ingress cats-alb -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
-curl -H 'Host: blanca.cats.local' "http://${ALB}/"
+for cat in blanca lia liam neu gatet; do
+  printf '%s: ' "$cat"
+  curl -s -o /dev/null -w '%{http_code}\n' "http://${ALB}/${cat}"
+done
 ```
+
+```text
+blanca: 200
+lia: 200
+liam: 200
+neu: 200
+gatet: 200
+```
+
+ALB requires **exactly one** rewrite per transform. A single regex `^/blanca/?` with `replace: /` removes the prefix for both `/blanca` and `/blanca/...`. The Ingress needs the public subnets tagged with `kubernetes.io/role/elb=1` and `kubernetes.io/cluster/lab-eks=shared`, or an explicit `alb.ingress.kubernetes.io/subnets` annotation.
 
 Remove the ALB Ingress and the controller when finished; the ALB is billed while it exists.
 
