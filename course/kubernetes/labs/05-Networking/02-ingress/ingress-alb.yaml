@@ -1,0 +1,57 @@
+# AWS Load Balancer Controller Ingress for the cats.
+# The public subnets must be tagged with kubernetes.io/role/elb=1 and
+# kubernetes.io/cluster/lab-eks=shared, or list them with
+# alb.ingress.kubernetes.io/subnets: subnet-a,subnet-b,subnet-c
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cats-alb
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+    alb.ingress.kubernetes.io/transforms.cat-blanca: '[{"type":"url-rewrite","urlRewriteConfig":{"rewrites":[{"regex":"^/blanca/?","replace":"/"}]}}]'
+    alb.ingress.kubernetes.io/transforms.cat-lia: '[{"type":"url-rewrite","urlRewriteConfig":{"rewrites":[{"regex":"^/lia/?","replace":"/"}]}}]'
+    alb.ingress.kubernetes.io/transforms.cat-liam: '[{"type":"url-rewrite","urlRewriteConfig":{"rewrites":[{"regex":"^/liam/?","replace":"/"}]}}]'
+    alb.ingress.kubernetes.io/transforms.cat-neu: '[{"type":"url-rewrite","urlRewriteConfig":{"rewrites":[{"regex":"^/neu/?","replace":"/"}]}}]'
+    alb.ingress.kubernetes.io/transforms.cat-gatet: '[{"type":"url-rewrite","urlRewriteConfig":{"rewrites":[{"regex":"^/gatet/?","replace":"/"}]}}]'
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /blanca
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-blanca
+                port:
+                  number: 80
+          - path: /lia
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-lia
+                port:
+                  number: 80
+          - path: /liam
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-liam
+                port:
+                  number: 80
+          - path: /neu
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-neu
+                port:
+                  number: 80
+          - path: /gatet
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-gatet
+                port:
+                  number: 80
