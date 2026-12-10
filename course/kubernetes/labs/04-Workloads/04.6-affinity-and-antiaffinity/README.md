@@ -74,6 +74,35 @@ The Pods run only on nodes labeled `workload=affinity`; without such a node they
 kubectl delete -f hostname-node-affinity-deployment.yaml
 ```
 
+### Preferred node affinity
+
+`hostname-preferred-node-affinity-deployment.yaml` uses `preferredDuringSchedulingIgnoredDuringExecution` instead of a required rule:
+
+```yaml
+nodeAffinity:
+  preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      preference:
+        matchExpressions:
+          - key: workload
+            operator: In
+            values: ["affinity"]
+```
+
+The scheduler tries to place the Pods on `workload=affinity` nodes, but they run anywhere if those nodes cannot fit them:
+
+```sh
+kubectl apply -f hostname-preferred-node-affinity-deployment.yaml
+kubectl get nodes -L workload
+kubectl get pods -l app=hostname-preferred-node-affinity -o wide
+```
+
+With three replicas and two affinity nodes, at least one Pod lands on another node; none stays `Pending`. Compare it with the required rule above, which would keep the Pod `Pending` instead of relaxing the placement.
+
+```sh
+kubectl delete -f hostname-preferred-node-affinity-deployment.yaml
+```
+
 ## Part 2 — Pod affinity and anti-affinity
 
 `hostname-affinity-deployment.yaml` uses **podAffinity** (3 replicas that prefer to sit together) and `hostname-antiaffinity-deployment.yaml` uses **podAntiAffinity** (3 replicas that prefer to spread). Both use `preferredDuringScheduling…` so they are soft preferences, not hard requirements.
