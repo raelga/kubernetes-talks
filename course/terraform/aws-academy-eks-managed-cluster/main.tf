@@ -125,12 +125,12 @@ module "eks" {
         iam_role_arn    = data.aws_iam_role.eks_ng_role.arn
       }
     },
-    var.affinity_node_group_nodes > 0 ? {
+    var.affinity_pool_nodes > 0 ? {
       affinity = {
         name         = "lab-eks-affinity"
-        min_size     = var.affinity_node_group_nodes
-        max_size     = var.affinity_node_group_nodes
-        desired_size = var.affinity_node_group_nodes
+        min_size     = var.affinity_pool_nodes
+        max_size     = var.affinity_pool_nodes
+        desired_size = var.affinity_pool_nodes
 
         instance_types = ["t3.small"]
         labels         = { workload = "affinity" }

@@ -64,7 +64,7 @@ That creates two `e2-small` nodes. On EKS (AWS Academy lab):
 
 ```sh
 cd course/terraform/aws-academy-eks-managed-cluster
-terraform apply -var affinity_node_group_nodes=2
+terraform apply -var affinity_pool_nodes=2
 ```
 
 That creates two `t3.small` nodes. Both are labeled `workload=affinity`. On Kind or another cluster, label a worker instead:
