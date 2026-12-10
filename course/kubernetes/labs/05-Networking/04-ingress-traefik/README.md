@@ -13,7 +13,7 @@ helm upgrade --install traefik traefik/traefik \
 kubectl -n traefik get service traefik -w
 ```
 
-The chart installs the Traefik CRDs and, with its default `service.spec.type: LoadBalancer`, publishes an `*.elb.amazonaws.com` hostname on EKS. On Kind, use `--set service.spec.type=ClusterIP` and `kubectl -n traefik port-forward service/traefik 8080:80`.
+The chart installs the Traefik CRDs and, with its default `service.spec.type: LoadBalancer`, publishes an `*.elb.amazonaws.com` hostname on EKS. If the Service stays `<pending>` (cloud permissions or quota), keep it internal with `--set service.spec.type=ClusterIP` and use `kubectl -n traefik port-forward service/traefik 8080:80`.
 
 ## Deploy the cats
 
