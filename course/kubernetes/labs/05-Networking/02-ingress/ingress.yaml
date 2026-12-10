@@ -1,0 +1,47 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cats
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: cats.local
+      http:
+        paths:
+          - path: /blanca
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-blanca
+                port:
+                  number: 80
+          - path: /lia
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-lia
+                port:
+                  number: 80
+          - path: /liam
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-liam
+                port:
+                  number: 80
+          - path: /neu
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-neu
+                port:
+                  number: 80
+          - path: /gatet
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-gatet
+                port:
+                  number: 80
