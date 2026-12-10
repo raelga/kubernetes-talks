@@ -5,9 +5,11 @@ metadata:
   labels:
     app: hello
 spec:
-  schedule: "* * * * *"
+  schedule: "* * * * *" # This CronJob runs every minute
   jobTemplate:
     spec:
+      completions: 5
+      parallelism: 2
       template:
         metadata:
           labels:
