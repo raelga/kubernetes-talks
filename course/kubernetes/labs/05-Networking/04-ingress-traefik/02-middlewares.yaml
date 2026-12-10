@@ -1,0 +1,44 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-blanca
+spec:
+  replacePathRegex:
+    regex: ^/blanca/?
+    replacement: /
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-lia
+spec:
+  replacePathRegex:
+    regex: ^/lia/?
+    replacement: /
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-liam
+spec:
+  replacePathRegex:
+    regex: ^/liam/?
+    replacement: /
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-neu
+spec:
+  replacePathRegex:
+    regex: ^/neu/?
+    replacement: /
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-gatet
+spec:
+  replacePathRegex:
+    regex: ^/gatet/?
+    replacement: /

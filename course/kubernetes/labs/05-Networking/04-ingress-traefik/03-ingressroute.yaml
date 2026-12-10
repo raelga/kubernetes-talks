@@ -1,0 +1,43 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: cats
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: PathPrefix(`/blanca`)
+      kind: Rule
+      services:
+        - name: cat-blanca
+          port: 80
+      middlewares:
+        - name: strip-blanca
+    - match: PathPrefix(`/lia`)
+      kind: Rule
+      services:
+        - name: cat-lia
+          port: 80
+      middlewares:
+        - name: strip-lia
+    - match: PathPrefix(`/liam`)
+      kind: Rule
+      services:
+        - name: cat-liam
+          port: 80
+      middlewares:
+        - name: strip-liam
+    - match: PathPrefix(`/neu`)
+      kind: Rule
+      services:
+        - name: cat-neu
+          port: 80
+      middlewares:
+        - name: strip-neu
+    - match: PathPrefix(`/gatet`)
+      kind: Rule
+      services:
+        - name: cat-gatet
+          port: 80
+      middlewares:
+        - name: strip-gatet

@@ -1,0 +1,204 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cat-blanca
+  labels:
+    app: cats
+    cat: blanca
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      cat: blanca
+  template:
+    metadata:
+      labels:
+        cat: blanca
+    spec:
+      containers:
+        - name: app
+          image: raelga/cats:blanca
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cat-blanca
+spec:
+  selector:
+    cat: blanca
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cat-lia
+  labels:
+    app: cats
+    cat: lia
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      cat: lia
+  template:
+    metadata:
+      labels:
+        cat: lia
+    spec:
+      containers:
+        - name: app
+          image: raelga/cats:lia
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cat-lia
+spec:
+  selector:
+    cat: lia
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cat-liam
+  labels:
+    app: cats
+    cat: liam
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      cat: liam
+  template:
+    metadata:
+      labels:
+        cat: liam
+    spec:
+      containers:
+        - name: app
+          image: raelga/cats:liam
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cat-liam
+spec:
+  selector:
+    cat: liam
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cat-neu
+  labels:
+    app: cats
+    cat: neu
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      cat: neu
+  template:
+    metadata:
+      labels:
+        cat: neu
+    spec:
+      containers:
+        - name: app
+          image: raelga/cats:neu
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cat-neu
+spec:
+  selector:
+    cat: neu
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cat-gatet
+  labels:
+    app: cats
+    cat: gatet
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      cat: gatet
+  template:
+    metadata:
+      labels:
+        cat: gatet
+    spec:
+      containers:
+        - name: app
+          image: raelga/cats:gatet
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cat-gatet
+spec:
+  selector:
+    cat: gatet
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

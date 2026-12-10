@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: hostname-anti-affinity
 spec:
-  replicas: 3
+  replicas: 10
   strategy:
     type: RollingUpdate
   selector:
@@ -47,3 +47,9 @@ spec:
                   matchLabels:
                     app: hostname-anti-affinity
                 topologyKey: "kubernetes.io/hostname"
+            - weight: 50
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: hostname-anti-affinity
+                topologyKey: "failure-domain.beta.kubernetes.io/zone=us-east-1b"
