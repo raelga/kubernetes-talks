@@ -154,3 +154,8 @@ output "aws-eks-kubeconfig-cmd" {
     data.aws_region.current.id
   )
 }
+
+output "affinity_pool_label" {
+  description = "Label selector for the optional scheduling pool."
+  value       = var.affinity_pool_nodes > 0 ? "workload=affinity" : null
+}
