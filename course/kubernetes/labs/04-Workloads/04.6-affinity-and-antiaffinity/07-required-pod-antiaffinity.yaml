@@ -1,0 +1,43 @@
+# Hard pod anti-affinity: no two replicas may share a node.
+# requiredDuringSchedulingIgnoredDuringExecution makes the rule mandatory.
+# With three replicas and only two schedulable nodes, one Pod stays Pending,
+# which shows the difference from the preferred rule in 05-pod-antiaffinity.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hostname-required-antiaffinity
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hostname-required-antiaffinity
+  template:
+    metadata:
+      labels:
+        app: hostname-required-antiaffinity
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: hostname-required-antiaffinity
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: hostname
+          image: ubuntu:trusty
+          command: ["/bin/sh"]
+          args:
+            - -c
+            - >-
+              while [ true ]; do
+              echo "required anti-affinity running on $(hostname)" ;
+              sleep 10 ;
+              done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32M
+            limits:
+              cpu: 10m
+              memory: 32M

@@ -1,3 +1,7 @@
+# podAffinity attracts Pods to nodes that already run Pods matching
+# labelSelector. This is a soft (preferred) rule with weight 100, so the three
+# replicas tend to land together on the same node when capacity allows.
+# topologyKey defines the scope: kubernetes.io/hostname means "same node".
 apiVersion: apps/v1
 kind: Deployment
 metadata:
