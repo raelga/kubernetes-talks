@@ -1,0 +1,94 @@
+# Path-based Ingress with the cats application
+
+One Ingress routes different URL paths to different Deployments. This lab deploys one cat per Deployment (three replicas each) and sends `/blanca`, `/lia`, `/liam`, `/neu` and `/gatet` to the matching Service.
+
+## Prerequisites
+
+An Ingress controller. On EKS, let ingress-nginx create a Classic ELB:
+
+```sh
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo update
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+  --namespace ingress-nginx --create-namespace \
+  --set controller.service.type=LoadBalancer --wait --timeout=10m
+kubectl -n ingress-nginx get service ingress-nginx-controller -w
+```
+
+The service publishes an `*.elb.amazonaws.com` hostname. The ELB is billed while it exists; `helm uninstall` removes it. On Kind there is no load-balancer implementation, so keep the controller internal and use `port-forward`:
+
+```sh
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+  --namespace ingress-nginx --create-namespace \
+  --set controller.service.type=ClusterIP --wait --timeout=10m
+```
+
+## Deploy the cats
+
+```sh
+kubectl apply -f cats.yaml
+kubectl apply -f ingress.yaml
+kubectl rollout status deployment/cat-blanca --timeout=180s
+kubectl rollout status deployment/cat-lia --timeout=180s
+kubectl rollout status deployment/cat-liam --timeout=180s
+kubectl rollout status deployment/cat-neu --timeout=180s
+kubectl rollout status deployment/cat-gatet --timeout=180s
+kubectl get ingress cats
+```
+
+`cats.yaml` creates five Deployments (`cat-<name>`, 3 replicas) and five ClusterIP Services. `ingress.yaml` uses the `nginx.ingress.kubernetes.io/rewrite-target: /` annotation: the controller strips the path prefix before forwarding, so each cat application keeps serving `/`.
+
+## Test the routing
+
+With the EKS load balancer:
+
+```sh
+LB=$(kubectl -n ingress-nginx get service ingress-nginx-controller \
+  -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+for cat in blanca lia liam neu gatet; do
+  printf '%s: ' "$cat"
+  curl -s -o /dev/null -w '%{http_code}\n' \
+    -H 'Host: cats.local' "http://${LB}/${cat}"
+done
+```
+
+On Kind, run `kubectl -n ingress-nginx port-forward service/ingress-nginx-controller 8080:80` in one terminal and use `http://localhost:8080/${cat}` in another.
+
+```text
+blanca: 200
+lia: 200
+liam: 200
+neu: 200
+gatet: 200
+```
+
+Each path returns a different cat page because it reaches a different Deployment. Inspect the rules and the backend endpoints:
+
+```sh
+kubectl describe ingress cats
+kubectl get endpoints cat-blanca cat-lia cat-liam cat-neu cat-gatet
+```
+
+A request to an unlisted path is handled by the controller's default backend and returns `404`.
+
+## How the routing works
+
+| Request | Path rule | Service | Deployment |
+|---|---|---|---|
+| `GET /blanca` | `/blanca` | `cat-blanca` | `cat-blanca` (3 Pods) |
+| `GET /lia` | `/lia` | `cat-lia` | `cat-lia` (3 Pods) |
+| `GET /liam` | `/liam` | `cat-liam` | `cat-liam` (3 Pods) |
+| `GET /neu` | `/neu` | `cat-neu` | `cat-neu` (3 Pods) |
+| `GET /gatet` | `/gatet` | `cat-gatet` | `cat-gatet` (3 Pods) |
+
+The Ingress only routes HTTP traffic; it does not replace the Services or the Deployments.
+
+## Cleanup
+
+```sh
+kubectl delete -f ingress.yaml -f cats.yaml
+helm uninstall ingress-nginx -n ingress-nginx
+kubectl delete namespace ingress-nginx
+```
+
+On a cloud cluster, check that the controller did not leave a load balancer behind.
