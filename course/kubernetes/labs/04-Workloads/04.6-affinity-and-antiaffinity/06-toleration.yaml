@@ -1,3 +1,9 @@
+# A taint repels Pods; a toleration lets a Pod ignore one specific taint.
+# This Deployment tolerates area=vip:NoExecute. Test it with:
+#   kubectl taint nodes -l workload=affinity area=vip:NoExecute
+# NoExecute also evicts running Pods that do not tolerate the taint.
+# Other effects: NoSchedule blocks new Pods only; PreferNoSchedule is a soft hint.
+# A toleration does not attract the Pod to the node; combine it with a selector.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

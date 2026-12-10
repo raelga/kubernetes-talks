@@ -1,3 +1,7 @@
+# preferredDuringSchedulingIgnoredDuringExecution is a soft rule: the scheduler
+# scores matching nodes higher (weight 100 here) but still places the Pod
+# elsewhere if it does not fit. It never leaves the Pod Pending for this reason.
+# Lower weights make the preference weaker; several terms can compete.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -1,0 +1,45 @@
+# Node affinity with the NotIn operator: run anywhere EXCEPT the affinity pool.
+# This is the inverse of 02-node-affinity.yaml and shows that matchExpressions
+# is not limited to In. It also demonstrates that node affinity can exclude
+# nodes without using taints.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hostname-avoid-affinity-pool
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hostname-avoid-affinity-pool
+  template:
+    metadata:
+      labels:
+        app: hostname-avoid-affinity-pool
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: workload
+                    operator: NotIn
+                    values:
+                      - affinity
+      containers:
+        - name: hostname
+          image: ubuntu:trusty
+          command: ["/bin/sh"]
+          args:
+            - -c
+            - >-
+              while [ true ]; do
+              echo "avoiding the affinity pool on $(hostname)" ;
+              sleep 10 ;
+              done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32M
+            limits:
+              cpu: 10m
+              memory: 32M

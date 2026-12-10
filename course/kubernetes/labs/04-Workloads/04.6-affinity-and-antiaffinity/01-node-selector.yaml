@@ -1,3 +1,8 @@
+# nodeSelector is a hard requirement: the Pod is only scheduled on nodes whose
+# labels match every entry. There is no "preferred" mode.
+# Apply it on the affinity pool (workload=affinity) or label a Kind worker with
+#   kubectl label node WORKER_NODE workload=affinity
+# Without a matching node the Pod stays Pending.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
