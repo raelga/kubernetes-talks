@@ -47,6 +47,33 @@ kubectl get pods -l app=hostname-node-selector -o=custom-columns=NODE:.spec.node
 
 Remove the label (`kubectl label node WORKER_NODE workload-`) to watch the Pod stay `Pending` again when it is rescheduled.
 
+### Node affinity
+
+`hostname-node-affinity-deployment.yaml` expresses the same target with node affinity instead of `nodeSelector`:
+
+```yaml
+nodeAffinity:
+  requiredDuringSchedulingIgnoredDuringExecution:
+    nodeSelectorTerms:
+      - matchExpressions:
+          - key: workload
+            operator: In
+            values: ["affinity"]
+```
+
+Apply it and check where the Pods land:
+
+```sh
+kubectl apply -f hostname-node-affinity-deployment.yaml
+kubectl get pods -l app=hostname-node-affinity -o wide
+```
+
+The Pods run only on nodes labeled `workload=affinity`; without such a node they stay `Pending`. `matchExpressions` supports `In`, `NotIn`, `Exists` and `DoesNotExist`, and `preferredDuringSchedulingIgnoredDuringExecution` makes the rule soft. Delete the Deployment when finished:
+
+```sh
+kubectl delete -f hostname-node-affinity-deployment.yaml
+```
+
 ## Part 2 — Pod affinity and anti-affinity
 
 `hostname-affinity-deployment.yaml` uses **podAffinity** (3 replicas that prefer to sit together) and `hostname-antiaffinity-deployment.yaml` uses **podAntiAffinity** (3 replicas that prefer to spread). Both use `preferredDuringScheduling…` so they are soft preferences, not hard requirements.
