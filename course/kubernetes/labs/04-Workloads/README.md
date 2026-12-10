@@ -51,14 +51,23 @@ After the guided path, explore [selectors and Pod adoption](../02-ReplicaSets/RE
 
 These exercises need multiple nodes. The manifests and expected outputs are in [04.6-affinity-and-antiaffinity](04.6-affinity-and-antiaffinity/).
 
-On GKE, enable the labeled pool first (the same `-var` is required when destroying):
+Enable the labeled pool first (the same `-var` is required when destroying).
+
+On GKE:
 
 ```sh
 cd course/terraform/gcp-gke
 terraform apply -var affinity_pool_nodes=2
 ```
 
-It creates two `e2-small` nodes labeled `workload=affinity`. On Kind or another cluster, label a worker instead:
+That creates two `e2-small` nodes. On EKS (AWS Academy lab):
+
+```sh
+cd course/terraform/aws-academy-eks-managed-cluster
+terraform apply -var affinity_node_group_nodes=2
+```
+
+That creates two `t3.small` nodes. Both are labeled `workload=affinity`. On Kind or another cluster, label a worker instead:
 
 ```sh
 kubectl label node WORKER_NODE workload=affinity

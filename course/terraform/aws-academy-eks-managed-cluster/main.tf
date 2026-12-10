@@ -110,20 +110,36 @@ module "eks" {
     instance_types = ["t3.medium", "t3.large"]
   }
 
-  eks_managed_node_groups = {
-    lab = {
-      min_size     = 3
-      max_size     = 6
-      desired_size = 3
+  eks_managed_node_groups = merge(
+    {
+      lab = {
+        min_size     = 3
+        max_size     = 6
+        desired_size = 3
 
-      instance_types = ["t3.large"]
+        instance_types = ["t3.large"]
 
-      ec2_ssh_key = data.aws_key_pair.lab.arn
+        ec2_ssh_key = data.aws_key_pair.lab.arn
 
-      create_iam_role = false
-      iam_role_arn    = data.aws_iam_role.eks_ng_role.arn
-    }
-  }
+        create_iam_role = false
+        iam_role_arn    = data.aws_iam_role.eks_ng_role.arn
+      }
+    },
+    var.affinity_node_group_nodes > 0 ? {
+      affinity = {
+        name         = "lab-eks-affinity"
+        min_size     = var.affinity_node_group_nodes
+        max_size     = var.affinity_node_group_nodes
+        desired_size = var.affinity_node_group_nodes
+
+        instance_types = ["t3.small"]
+        labels         = { workload = "affinity" }
+
+        create_iam_role = false
+        iam_role_arn    = data.aws_iam_role.eks_ng_role.arn
+      }
+    } : {}
+  )
 
   tags = {
     Environment = "lab"

@@ -72,6 +72,29 @@ alias k=kubectl
 k cluster-info
 ```
 
+## Optional scheduling node group
+
+The default stack creates three `t3.large` workers. For the node selector, affinity and taint exercises, add a second node group labeled `workload=affinity`:
+
+```sh
+terraform apply -var affinity_node_group_nodes=2
+kubectl get nodes -L workload
+kubectl get nodes -l workload=affinity
+```
+
+It creates two `t3.small` nodes in `lab-eks-affinity`. The extra nodes are billed; pass the same variable when destroying:
+
+```sh
+terraform destroy -var affinity_node_group_nodes=2
+```
+
+Taint the whole group as in the scheduling lab:
+
+```sh
+kubectl taint nodes -l workload=affinity area=vip:NoExecute
+kubectl taint nodes -l workload=affinity area=vip:NoExecute-
+```
+
 ## Cleanup
 
 Delete Services and other workloads that create external AWS resources before destroying the cluster. Run destroy from the same working directory and state used for apply:
