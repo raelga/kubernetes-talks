@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dns-a
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dns-b
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats
+  namespace: dns-a
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cats
+  template:
+    metadata:
+      labels:
+        app: cats
+    spec:
+      containers:
+        - name: cats
+          image: raelga/cats:blanca
+          ports:
+            - name: http
+              containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cats
+  namespace: dns-a
+spec:
+  selector:
+    app: cats
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats
+  namespace: dns-b
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cats
+  template:
+    metadata:
+      labels:
+        app: cats
+    spec:
+      containers:
+        - name: cats
+          image: raelga/cats:blanca
+          ports:
+            - name: http
+              containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cats
+  namespace: dns-b
+spec:
+  selector:
+    app: cats
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  namespace: dns-a
+spec:
+  containers:
+    - name: client
+      image: nicolaka/netshoot:latest
+      command: ["sleep", "3600"]
