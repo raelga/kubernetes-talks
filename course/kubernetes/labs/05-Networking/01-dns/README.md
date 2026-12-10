@@ -114,11 +114,36 @@ kubectl -n dns-a exec client -- dig +short cats-headless.dns-a.svc.cluster.local
 
 With two replicas the answer contains two A records. Compare with the ClusterIP returned for `cats.dns-a.svc.cluster.local`.
 
+## ExternalName Services
+
+An `ExternalName` Service is only a DNS alias: it has no ClusterIP and no proxy. `externalname.yaml` maps `example-external` to `example.com`:
+
+```sh
+kubectl apply -f externalname.yaml
+kubectl -n dns-a get svc example-external
+kubectl -n dns-a exec client -- dig +short example-external.dns-a.svc.cluster.local
+```
+
+`dig` returns the CNAME target (`example.com.`) instead of an internal IP. The client then resolves that external name and connects directly:
+
+```sh
+kubectl -n dns-a exec client -- curl -s -o /dev/null -w '%{http_code}\n' \
+  -H 'Host: example.com' http://example-external.dns-a.svc.cluster.local
+```
+
+```text
+200
+```
+
+Without the `Host` header the request still reaches `example.com`, but the target sees the cluster DNS name as the HTTP host and may reject it (`409` in this example). An `ExternalName` Service does not proxy or rewrite requests: it only changes DNS, so the application's own host-based rules still apply.
+
+Use it to give an external dependency (a managed database, a third-party API) a stable cluster name. It does not balance traffic, enforce ports or terminate TLS, and it fails if the external name cannot be resolved from the Pod.
+
 ## Cleanup
 
 ```sh
 kubectl -n dns-a scale deployment/cats --replicas=1
-kubectl delete -f headless.yaml --ignore-not-found
+kubectl delete -f headless.yaml -f externalname.yaml --ignore-not-found
 kubectl delete -f manifests.yaml
 ```
 
