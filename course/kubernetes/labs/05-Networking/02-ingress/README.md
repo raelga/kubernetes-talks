@@ -84,6 +84,50 @@ A request to an unlisted path is handled by the controller's default backend and
 
 The Ingress only routes HTTP traffic; it does not replace the Services or the Deployments.
 
+## Optional: AWS Load Balancer Controller (ALB)
+
+EKS does not include an Ingress controller. Instead of ingress-nginx, you can install the AWS Load Balancer Controller so an Ingress creates an ALB:
+
+```sh
+helm repo add eks https://aws.github.io/eks-charts
+helm repo update
+helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller \
+  -n kube-system \
+  --set clusterName=lab-eks --set region=us-east-1 --set vpcId=VPC_ID
+```
+
+The controller needs IAM permissions: normally an IRSA role with `AWSLoadBalancerControllerIAMPolicy`. In AWS Academy, `iam:CreateRole` is often denied; the controller can run with the node role instead (no service-account annotation), provided that role can manage ELB/EC2 resources.
+
+An Ingress for ALB must use host or path rules (ALB does not rewrite paths) and either tagged subnets or explicit subnet IDs:
+
+```yaml
+metadata:
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/subnets: subnet-a,subnet-b,subnet-c
+spec:
+  ingressClassName: alb
+  rules:
+    - host: blanca.cats.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cat-blanca
+                port:
+                  number: 80
+```
+
+```sh
+ALB=$(kubectl get ingress cats-alb -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+curl -H 'Host: blanca.cats.local' "http://${ALB}/"
+```
+
+Remove the ALB Ingress and the controller when finished; the ALB is billed while it exists.
+
 ## Cleanup
 
 ```sh
