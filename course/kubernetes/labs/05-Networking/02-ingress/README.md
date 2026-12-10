@@ -26,8 +26,8 @@ helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
 ## Deploy the cats
 
 ```sh
-kubectl apply -f cats.yaml
-kubectl apply -f ingress.yaml
+kubectl apply -f 01-cats.yaml
+kubectl apply -f 02-ingress-nginx.yaml
 kubectl rollout status deployment/cat-blanca --timeout=180s
 kubectl rollout status deployment/cat-lia --timeout=180s
 kubectl rollout status deployment/cat-liam --timeout=180s
@@ -36,7 +36,7 @@ kubectl rollout status deployment/cat-gatet --timeout=180s
 kubectl get ingress cats
 ```
 
-`cats.yaml` creates five Deployments (`cat-<name>`, 3 replicas) and five ClusterIP Services. `ingress.yaml` uses the `nginx.ingress.kubernetes.io/rewrite-target: /` annotation: the controller strips the path prefix before forwarding, so each cat application keeps serving `/`.
+`01-cats.yaml` creates five Deployments (`cat-<name>`, 3 replicas) and five ClusterIP Services. `02-ingress-nginx.yaml` uses the `nginx.ingress.kubernetes.io/rewrite-target: /` annotation: the controller strips the path prefix before forwarding, so each cat application keeps serving `/`.
 
 ## Test the routing
 
@@ -98,10 +98,10 @@ helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-contro
 
 The controller needs IAM permissions: normally an IRSA role with `AWSLoadBalancerControllerIAMPolicy`. In AWS Academy, `iam:CreateRole` is often denied; the controller can run with the node role instead (no service-account annotation), provided that role can manage ELB/EC2 resources.
 
-The controller can route by path like nginx, but ALB does not strip prefixes by default. `ingress-alb.yaml` adds one `url-rewrite` transform per Service:
+The controller can route by path like nginx, but ALB does not strip prefixes by default. `03-ingress-alb.yaml` adds one `url-rewrite` transform per Service:
 
 ```sh
-kubectl apply -f ingress-alb.yaml
+kubectl apply -f 03-ingress-alb.yaml
 ALB=$(kubectl get ingress cats-alb -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
 for cat in blanca lia liam neu gatet; do
   printf '%s: ' "$cat"
@@ -124,7 +124,7 @@ Remove the ALB Ingress and the controller when finished; the ALB is billed while
 ## Cleanup
 
 ```sh
-kubectl delete -f ingress.yaml -f cats.yaml
+kubectl delete -f 02-ingress-nginx.yaml -f 03-ingress-alb.yaml -f 01-cats.yaml
 helm uninstall ingress-nginx -n ingress-nginx
 kubectl delete namespace ingress-nginx
 ```

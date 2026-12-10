@@ -5,7 +5,7 @@ Every Service gets a DNS name served by CoreDNS. A Pod's `/etc/resolv.conf` adds
 ## Deploy
 
 ```sh
-kubectl apply -f manifests.yaml
+kubectl apply -f 01-apps.yaml
 kubectl -n dns-a rollout status deployment/cats
 kubectl -n dns-b rollout status deployment/cats
 kubectl -n dns-a get pod client
@@ -106,7 +106,7 @@ kubectl -n dns-a exec client -- dig +short cats.dns-b.svc.cluster.local.
 A headless Service (`clusterIP: None`) has no virtual IP; DNS returns the Pod IPs directly:
 
 ```sh
-kubectl apply -f headless.yaml
+kubectl apply -f 02-headless.yaml
 kubectl -n dns-a scale deployment/cats --replicas=2
 kubectl -n dns-a rollout status deployment/cats
 kubectl -n dns-a exec client -- dig +short cats-headless.dns-a.svc.cluster.local
@@ -116,10 +116,10 @@ With two replicas the answer contains two A records. Compare with the ClusterIP 
 
 ## ExternalName Services
 
-An `ExternalName` Service is only a DNS alias: it has no ClusterIP and no proxy. `externalname.yaml` maps `example-external` to `example.com`:
+An `ExternalName` Service is only a DNS alias: it has no ClusterIP and no proxy. `03-externalname.yaml` maps `example-external` to `example.com`:
 
 ```sh
-kubectl apply -f externalname.yaml
+kubectl apply -f 03-externalname.yaml
 kubectl -n dns-a get svc example-external
 kubectl -n dns-a exec client -- dig +short example-external.dns-a.svc.cluster.local
 ```
@@ -143,8 +143,8 @@ Use it to give an external dependency (a managed database, a third-party API) a 
 
 ```sh
 kubectl -n dns-a scale deployment/cats --replicas=1
-kubectl delete -f headless.yaml -f externalname.yaml --ignore-not-found
-kubectl delete -f manifests.yaml
+kubectl delete -f 02-headless.yaml -f 03-externalname.yaml --ignore-not-found
+kubectl delete -f 01-apps.yaml
 ```
 
 The namespaces are deleted with their Deployments, Services and the `client` Pod.
