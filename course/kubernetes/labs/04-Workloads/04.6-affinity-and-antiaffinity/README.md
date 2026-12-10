@@ -130,6 +130,28 @@ labs-test-worker2   hostname-anti-affinity-6b9fb6b989-2sgtq
 
 The three **affinity** Pods all landed on the same node (co-located), while the **anti-affinity** Pods were spread across the available nodes (2 + 1, since there are only 2 schedulable workers for 3 replicas).
 
+### More scheduling examples
+
+The manifests include comments explaining each rule. Two additional examples:
+
+`07-required-pod-antiaffinity.yaml` uses `requiredDuringSchedulingIgnoredDuringExecution`: no two replicas may share a node, so with fewer nodes than replicas one Pod stays `Pending`. Compare it with the soft rule in `05-pod-antiaffinity.yaml`.
+
+```sh
+kubectl apply -f 07-required-pod-antiaffinity.yaml
+kubectl get pods -l app=hostname-required-antiaffinity -o wide
+```
+
+`08-node-affinity-avoid-pool.yaml` uses `operator: NotIn` to run everywhere except the `workload=affinity` pool, the inverse of the required affinity example:
+
+```sh
+kubectl apply -f 08-node-affinity-avoid-pool.yaml
+kubectl get pods -l app=hostname-avoid-affinity-pool -o wide
+```
+
+```sh
+kubectl delete -f 07-required-pod-antiaffinity.yaml -f 08-node-affinity-avoid-pool.yaml
+```
+
 ## Part 3 — Taints and tolerations
 
 A **taint** marks a node as repelling Pods; a **toleration** lets a Pod ignore that taint. The `NoExecute` effect even **evicts** running Pods that don't tolerate it.

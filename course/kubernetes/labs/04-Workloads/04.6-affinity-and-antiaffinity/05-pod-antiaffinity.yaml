@@ -1,3 +1,8 @@
+# podAntiAffinity repels Pods from nodes that already run Pods matching
+# labelSelector. This is a soft (preferred) rule: the scheduler spreads the three
+# replicas across nodes when possible but does not leave any Pending.
+# Switch to requiredDuringSchedulingIgnoredDuringExecution for a hard spread
+# (see 07-required-pod-antiaffinity.yaml).
 apiVersion: apps/v1
 kind: Deployment
 metadata:

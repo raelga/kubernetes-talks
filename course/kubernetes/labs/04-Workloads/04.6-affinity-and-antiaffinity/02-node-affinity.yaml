@@ -1,3 +1,8 @@
+# requiredDuringSchedulingIgnoredDuringExecution is the node-affinity version of a
+# hard rule. matchExpressions supports In, NotIn, Exists, DoesNotExist, Gt and Lt.
+# The Pod is scheduled only on nodes labelled workload=affinity; otherwise it
+# stays Pending. "IgnoredDuringExecution" means the rule is not re-evaluated if
+# the label changes after scheduling.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
