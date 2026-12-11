@@ -1,28 +1,33 @@
-# Kubernetes Clouds
+# Kubernetes providers lab
 
-The main subject of this talk is viewing the differences between each managed kubernetes solution offered by AWS, Azure and GCP.
+Compare the managed Kubernetes offerings from AWS, Azure and GCP, and contrast
+them with self-managed clusters. The current course deploys the clusters with
+Terraform; the provider guides in `labs/01-providers` are historical and may use
+deprecated commands.
 
-On the labs, the objective is create several kubernetes clusters all over the world using each provider managed (or not) solution and then deploy the same application using the common interface provided by Kubernetes.
+## Maintained labs
 
-## Managed Kubernetes Breakdown Slides
+| Platform | Lab | Status |
+|---|---|---|
+| AWS EKS | [EKS managed cluster with Terraform](../../../terraform/aws-academy-eks-managed-cluster/README.md) | Maintained |
+| AWS self-managed | [kOps with Terraform](../../../terraform/aws-academy-kops/README.md) | Maintained |
+| GCP GKE | [GKE with Terraform](../../../terraform/gcp-gke/README.md) | Maintained |
+| Azure AKS | Provider guide in `labs/01-providers/azure` | Legacy; AKS is shown as a prepared demonstration |
+| Any platform | [Kubernetes from scratch](../06-from-scratch/README.md) | Maintained |
 
-Overview of the managed k8s solutions from GCP, AWS and Azure.
+Each Terraform lab owns its own state and cleanup. Review the plan and the
+billing section of each README before applying, and destroy the infrastructure
+when the lab ends.
 
-Live slides are available at:
+## Slides
 
-https://talks.godoc.org/github.com/raelga/kubernetes-talks/clouds/kubernetes-clouds.slide
+Overview of the managed Kubernetes solutions from GCP, AWS and Azure:
 
-Plain text slides in [kubernetes-clouds.slide](kubernetes-clouds.slide).
+- Live: https://talks.godoc.org/github.com/raelga/kubernetes-talks/clouds/kubernetes-clouds.slide
+- Plain text: [kubernetes-clouds.slide](kubernetes-clouds.slide)
 
-## Kubernetes Clouds Labs
+## Legacy workload examples
 
-In the labs, you will found a step by step guide on how to deploy a kubernetes cluster on each cloud provider:
-
-- [Amazon Web services](labs/aws/#deploy-kubernetes-in-aws)
-  - [AWS managed Kubernetes with EKS](labs/aws/#managed-kubernetes-with-eks)
-  - [AWS managed Kubernetes with EKS using eksctl](labs/aws/#amazon-web-services---eksctl-alpha)
-  - [AWS non-managed on EC2 with Kops](labs/aws/#amazon-web-services---kops)
-- [Google Cloud Platform](labs/gcp/#deploy-kubernetes-in-google-cloud-platform)
-  - [GCP managed Kubernetes with GKE](labs/gcp#managed-kubernetes-with-google-kubernetes-engine-gke)
-- [Azure](labs/azure/#deploy-kubernetes-in-microsoft-azure)
-  - [Azure managed Kubernetes with AKS](labs/azure/#managed-kubernetes-with-azure-kubernetes-service-aks)
+`labs/02-guestbook` to `labs/07-affinity-and-antiaffinity` predate the current
+workload labs. See [labs/README.md](labs/README.md) for the mapping to their
+maintained replacements.

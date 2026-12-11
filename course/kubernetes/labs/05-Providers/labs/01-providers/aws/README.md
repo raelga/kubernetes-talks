@@ -1,3 +1,6 @@
+> **Historical guide.** These commands may be outdated and account-specific.
+> Use the maintained [EKS Terraform lab](../../../../../../terraform/aws-academy-eks-managed-cluster/README.md) or the [kOps Terraform lab](../../../../../../terraform/aws-academy-kops/README.md).
+
 # Deploy Kubernetes in AWS
 
 <!-- TOC -->
