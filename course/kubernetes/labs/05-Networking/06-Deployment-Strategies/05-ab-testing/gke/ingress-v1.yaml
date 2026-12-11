@@ -13,7 +13,7 @@ spec:
     - host: "my-app.rael.io"
       http:
         paths:
-          - path: ""
+          - path: "/*"
             backend:
               service:
                 name: "my-app-v1"
