@@ -21,7 +21,8 @@ when the lab ends.
 
 ## Slides
 
-Overview of the managed Kubernetes solutions from GCP, AWS and Azure:
+The multi-cloud architecture deck, *One Application, Four Clouds*, lives at the
+repository root. It is not a managed-provider feature comparison.
 
 - Live: https://talks.godoc.org/github.com/raelga/kubernetes-talks/clouds/kubernetes-clouds.slide
 - Plain text: [kubernetes-clouds.slide](../../../../clouds/kubernetes-clouds.slide)
