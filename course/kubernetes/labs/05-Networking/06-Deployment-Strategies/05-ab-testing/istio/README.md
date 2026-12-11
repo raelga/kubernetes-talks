@@ -20,8 +20,8 @@ helm upgrade --install istiod istio/istiod \
 helm upgrade --install istio-ingress istio/gateway \
   --namespace istio-ingress --create-namespace --version 1.30.5 \
   --set labels.istio=ingressgateway --wait
-kubectl rollout status deployment/istiod -n istio-system --timeout=5m
-kubectl rollout status deployment/istio-ingress -n istio-ingress --timeout=5m
+kubectl rollout status deployment/istiod -n istio-system
+kubectl rollout status deployment/istio-ingress -n istio-ingress
 ```
 
 On EKS, enable cross-zone balancing and route only to nodes with a local gateway endpoint:
@@ -46,8 +46,8 @@ Run all remaining commands from this directory:
 kubectl create namespace ab-testing-istio --dry-run=client -o yaml | kubectl apply -f -
 kubectl label namespace ab-testing-istio istio-injection=enabled --overwrite
 kubectl apply -n ab-testing-istio -f app-v1.yaml -f app-v2.yaml
-kubectl rollout status deployment/my-app-v1 -n ab-testing-istio --timeout=5m
-kubectl rollout status deployment/my-app-v2 -n ab-testing-istio --timeout=5m
+kubectl rollout status deployment/my-app-v1 -n ab-testing-istio
+kubectl rollout status deployment/my-app-v2 -n ab-testing-istio
 kubectl apply -n ab-testing-istio -f gateway.yaml -f virtualservice.yaml
 kubectl get pods -n ab-testing-istio
 ```

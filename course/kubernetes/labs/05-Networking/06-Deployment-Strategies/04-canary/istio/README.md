@@ -27,8 +27,8 @@ helm upgrade --install istiod istio/istiod \
 helm upgrade --install istio-ingress istio/gateway \
   --namespace istio-ingress --create-namespace --version 1.30.5 \
   --set labels.istio=ingressgateway --wait
-kubectl rollout status deployment/istiod -n istio-system --timeout=5m
-kubectl rollout status deployment/istio-ingress -n istio-ingress --timeout=5m
+kubectl rollout status deployment/istiod -n istio-system
+kubectl rollout status deployment/istio-ingress -n istio-ingress
 ```
 
 On EKS, make the classic load balancer route only to nodes with a local gateway endpoint and enable cross-zone balancing:
@@ -53,8 +53,8 @@ Run all remaining commands from this directory:
 kubectl create namespace canary-istio --dry-run=client -o yaml | kubectl apply -f -
 kubectl label namespace canary-istio istio-injection=enabled --overwrite
 kubectl apply -n canary-istio -f app-v1.yaml -f app-v2.yaml
-kubectl rollout status deployment/my-app-v1 -n canary-istio --timeout=5m
-kubectl rollout status deployment/my-app-v2 -n canary-istio --timeout=5m
+kubectl rollout status deployment/my-app-v1 -n canary-istio
+kubectl rollout status deployment/my-app-v2 -n canary-istio
 kubectl apply -n canary-istio -f hpa.yaml -f istio.yaml
 kubectl get pods -n canary-istio
 ```
