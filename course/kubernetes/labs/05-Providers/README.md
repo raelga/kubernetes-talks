@@ -2,7 +2,7 @@
 
 Compare the managed Kubernetes offerings from AWS, Azure and GCP, and contrast
 them with self-managed clusters. The current course deploys the clusters with
-Terraform; the provider guides in `providers` are historical and may use
+Terraform; the provider guides in `aws`, `gcp` and `azure` are historical and may use
 deprecated commands.
 
 ## Maintained labs
@@ -12,7 +12,7 @@ deprecated commands.
 | AWS EKS | [EKS managed cluster with Terraform](../../../terraform/aws-academy-eks-managed-cluster/README.md) | Maintained |
 | AWS self-managed | [kOps with Terraform](../../../terraform/aws-academy-kops/README.md) | Maintained |
 | GCP GKE | [GKE with Terraform](../../../terraform/gcp-gke/README.md) | Maintained |
-| Azure AKS | Provider guide in `providers/azure` | Legacy; AKS is shown as a prepared demonstration |
+| Azure AKS | Provider guide in `azure` | Legacy; AKS is shown as a prepared demonstration |
 | Any platform | [Kubernetes from scratch](../06-from-scratch/README.md) | Maintained |
 
 Each Terraform lab owns its own state and cleanup. Review the plan and the
