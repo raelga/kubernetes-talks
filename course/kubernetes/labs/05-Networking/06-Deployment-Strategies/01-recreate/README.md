@@ -10,7 +10,7 @@ Run the commands from this directory:
 
 ```sh
 kubectl apply -f app-v1.yaml
-kubectl rollout status deployment/my-app --timeout=300s
+kubectl rollout status deployment/my-app
 ```
 
 On EKS, wait for the load-balancer hostname and set the URL:
@@ -49,7 +49,7 @@ Apply version 2:
 
 ```sh
 kubectl apply -f app-v2.yaml
-kubectl rollout status deployment/my-app --timeout=300s
+kubectl rollout status deployment/my-app
 ```
 
 On Kind, restart the port-forward after the rollout: the old forward targets a

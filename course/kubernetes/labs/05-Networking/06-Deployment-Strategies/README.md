@@ -1,83 +1,39 @@
-# Kubernetes deployment strategies
+# Deployment strategies
 
-Kubernetes supports several release patterns. Choose a strategy based on the
-amount of additional capacity, traffic control, and operational risk that the
-workload can tolerate.
+There is more than one way to replace a running application. The right choice
+depends on how much risk and extra capacity you can accept.
 
-1. [Recreate](01-recreate/): stop the old version before starting the new one.
-2. [Ramped](02-ramped/): replace instances gradually with a rolling update.
-3. [Blue/green](03-blue-green/): run both versions, then switch traffic.
-4. [Canary](04-canary/): expose a small share of traffic to the new version
-   before promotion.
-5. [A/B testing](05-ab-testing/): route selected requests by weight or request
-   attributes.
-6. [Shadow](06-shadow/): mirror requests to the new version without using its
-   response.
+| Strategy | Idea |
+|---|---|
+| [Recreate](01-recreate/) | Stop the old version, then start the new one. Simple, with downtime. |
+| [Ramped](02-ramped/) | Replace replicas gradually with a rolling update. |
+| [Blue/green](03-blue-green/) | Run both versions and switch traffic when the new one is ready. |
+| [Canary](04-canary/) | Send a small part of the traffic to the new version first. |
+| [A/B testing](05-ab-testing/) | Choose the version based on a request attribute. |
+| [Shadow](06-shadow/) | Send a copy of the traffic to the new version and ignore its answer. |
 
-![Deployment strategy decision diagram](decision-diagram.png)
+Start with recreate and ramped: they use only Kubernetes. The other scenarios
+use an Ingress controller, Istio, or both.
 
-## Prerequisites and controller scope
+## Before you start
 
-Use either an EKS cluster or a Kind cluster with a current `kubectl`, Helm 3,
-and `curl`. Confirm the selected context before applying a scenario:
+Check which cluster you are using:
 
-```bash
+```sh
 kubectl config current-context
 kubectl get nodes
 ```
 
-The ingress-nginx and Istio installations used by some scenarios are
-cluster-level, shared infrastructure. Install each once when its guide asks for
-it. Scenario cleanup removes only scenario workloads or namespaces and leaves
-those shared components available for the other labs. The Istio canary HPA also
-requires metrics-server in the cluster.
+Some scenarios install shared components such as ingress-nginx or Istio. Install
+them once and leave them in place while you work through the other scenarios.
 
-On EKS, the control-plane security group must reach the node security group on TCP `15017` for Istio's sidecar-injection webhook. The AWS Academy Terraform stack in this repository manages that rule through `node_security_group_additional_rules`; add an equivalent rule when using another EKS stack.
+## Monitoring (optional)
 
-## Optional Prometheus and Grafana visualization
+The `00-monitoring` directory installs Prometheus and Grafana if you want to see
+the traffic while a rollout happens. It is optional; the labs work without it.
 
-Run this single command from this directory:
+## How to use these labs
 
-```bash
-./00-monitoring/install.sh
-```
-
-The installer downloads and installs Helm 4 with `wget` when Helm is not
-available. It then ensures that the cluster has a default StorageClass,
-installs or upgrades Prometheus and Grafana Operator, applies the Grafana
-instance, datasource, and deployment-strategies dashboard, and waits until
-Grafana is available. It is safe to run again against an existing installation.
-
-Prometheus persistence requires a default StorageClass. If the cluster has no
-default, the installer marks `gp2` (EKS) or `standard` (Kind) as default. It
-stops without changing the cluster when none of those StorageClasses exist.
-
-### Access Grafana on EKS
-
-Wait until the service has a load-balancer hostname, then open the printed URL:
-
-```bash
-kubectl get service grafana-service -n monitoring -w
-export GRAFANA_HOST="$(kubectl get service grafana-service -n monitoring \
-  -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
-echo "http://${GRAFANA_HOST}"
-```
-
-### Access Grafana on Kind
-
-Keep this command running and open <http://127.0.0.1:3000>:
-
-```bash
-kubectl port-forward service/grafana-service -n monitoring 3000:80
-```
-
-Sign in with username `admin` and password `admin`.
-
-## Example dashboards
-
-- [Recreate](01-recreate/grafana-recreate.png)
-- [Ramped](02-ramped/grafana-ramped.png)
-- [Blue/green](03-blue-green/grafana-blue-green.png)
-- [Canary](04-canary/grafana-canary.png)
-- [A/B testing](05-ab-testing/grafana-ab-testing.png)
-- [Shadow](06-shadow/grafana-shadow.png)
+Open one scenario, read its idea, run the commands, and watch what happens to
+the Pods and to the responses. Clean up the scenario before moving to the next
+one.

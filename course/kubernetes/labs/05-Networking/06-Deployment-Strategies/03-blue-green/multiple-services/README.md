@@ -15,7 +15,7 @@ helm repo update
 helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
   --namespace ingress-nginx --create-namespace --version 4.15.1 --wait
 kubectl rollout status deployment/ingress-nginx-controller \
-  --namespace ingress-nginx --timeout=5m
+  --namespace ingress-nginx
 ```
 
 The controller is shared cluster infrastructure. The cleanup below removes only
@@ -27,8 +27,8 @@ Run all remaining commands from this directory:
 
 ```bash
 kubectl apply -f app-a-v1.yaml -f app-b-v1.yaml -f ingress-v1.yaml
-kubectl rollout status deployment/my-app-a-v1 --timeout=5m
-kubectl rollout status deployment/my-app-b-v1 --timeout=5m
+kubectl rollout status deployment/my-app-a-v1
+kubectl rollout status deployment/my-app-b-v1
 ```
 
 ### Access on EKS
@@ -70,8 +70,8 @@ Create both green deployments and wait for both before changing the Ingress:
 
 ```bash
 kubectl apply -f app-a-v2.yaml -f app-b-v2.yaml
-kubectl rollout status deployment/my-app-a-v2 --timeout=5m
-kubectl rollout status deployment/my-app-b-v2 --timeout=5m
+kubectl rollout status deployment/my-app-a-v2
+kubectl rollout status deployment/my-app-b-v2
 kubectl apply -f ingress-v2.yaml
 
 curl -H 'Host: a.domain.com' "$INGRESS_URL"
