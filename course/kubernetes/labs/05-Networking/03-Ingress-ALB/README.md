@@ -14,7 +14,16 @@ helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-contro
 
 The controller needs IAM permissions: normally an IRSA role with `AWSLoadBalancerControllerIAMPolicy`. In AWS Academy, `iam:CreateRole` is often denied; the controller can run with the node role instead (no service-account annotation) when that role can manage ELB and EC2 resources.
 
-The public subnets need `kubernetes.io/role/elb=1` and `kubernetes.io/cluster/CLUSTER_NAME=shared`, or an explicit `alb.ingress.kubernetes.io/subnets` annotation as in `02-ingress-alb.yaml`.
+The public subnets need `kubernetes.io/role/elb=1` and `kubernetes.io/cluster/CLUSTER_NAME=shared`. Tag them once:
+
+```sh
+CLUSTER_NAME=lab-eks
+VPC_ID=$(aws eks describe-cluster --name "$CLUSTER_NAME" --query 'cluster.resourcesVpcConfig.vpcId' --output text)
+PUBLIC=$(aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC_ID" "Name=map-public-ip-on-launch,Values=true" --query 'Subnets[].SubnetId' --output text)
+PRIVATE=$(aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC_ID" "Name=map-public-ip-on-launch,Values=false" --query 'Subnets[].SubnetId' --output text)
+aws ec2 create-tags --resources $PUBLIC --tags Key=kubernetes.io/role/elb,Value=1 Key=kubernetes.io/cluster/$CLUSTER_NAME,Value=shared
+aws ec2 create-tags --resources $PRIVATE --tags Key=kubernetes.io/role/internal-elb,Value=1 Key=kubernetes.io/cluster/$CLUSTER_NAME,Value=shared
+```
 
 ## Deploy the cats
 
