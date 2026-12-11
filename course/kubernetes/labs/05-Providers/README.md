@@ -26,8 +26,9 @@ Overview of the managed Kubernetes solutions from GCP, AWS and Azure:
 - Live: https://talks.godoc.org/github.com/raelga/kubernetes-talks/clouds/kubernetes-clouds.slide
 - Plain text: [kubernetes-clouds.slide](kubernetes-clouds.slide)
 
-## Legacy workload examples
+## Workloads
 
-`labs/02-guestbook` to `labs/07-affinity-and-antiaffinity` predate the current
-workload labs. See [labs/README.md](labs/README.md) for the mapping to their
-maintained replacements.
+Workload and networking exercises live in the main lab tree, not here:
+
+- [04-Workloads](../04-Workloads/README.md)
+- [05-Networking](../05-Networking/README.md)

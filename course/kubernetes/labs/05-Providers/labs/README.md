@@ -1,7 +1,8 @@
 # Provider labs
 
-The provider deployment guides and the workload examples in this directory are
-kept for reference. Current exercises live in the main lab tree.
+The provider deployment guides in this directory are historical. Current
+Kubernetes labs live in the main tree, and the maintained cluster labs are
+Terraform stacks.
 
 ## Provider guides
 
@@ -16,13 +17,11 @@ Maintained Terraform alternatives:
 - [GKE](../../../../terraform/gcp-gke/README.md)
 - [Kubernetes from scratch](../../06-from-scratch/README.md)
 
-## Workload examples
+## Workloads
 
-| Legacy lab | Current lab |
-|---|---|
-| [02-guestbook](02-guestbook/README.md) | [Deployment](../../04-Workloads/04.2-deployment/README.md) |
-| [03-deployment-strategies](03-deployment-strategies/README.md) | [Deployment strategies](../../05-Networking/05-deployment-strategies/README.md) |
-| [04-statefulset](04-statefulset/README.md) | [StatefulSet](../../04-Workloads/04.3-statefulset/README.md) |
-| [05-daemonset](05-daemonset/README.md) | [DaemonSet](../../04-Workloads/04.4-daemonset/README.md) |
-| [06-jobs](06-jobs/README.md) | [Jobs and CronJobs](../../04-Workloads/04.5-jobs/README.md) |
-| [07-affinity-and-antiaffinity](07-affinity-and-antiaffinity/README.md) | [Affinity and anti-affinity](../../04-Workloads/04.6-affinity-and-antiaffinity/README.md) |
+Workload and networking exercises are not duplicated here. Use:
+
+- [Pods](../../01-Pods/README.md), [ReplicaSets and Deployments](../../02-ReplicaSets/README.md)
+- [Storage](../../03-Storage/README.md)
+- [Workloads](../../04-Workloads/README.md): StatefulSets, DaemonSets, Jobs, affinity and application bundles
+- [Networking](../../05-Networking/README.md): Services, Ingress, Gateway and deployment strategies
