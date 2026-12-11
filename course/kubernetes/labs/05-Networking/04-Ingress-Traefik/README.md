@@ -58,6 +58,8 @@ neu: 200
 gatet: 200
 ```
 
+The load-balancer hostname can appear before it accepts traffic; retry until the first request succeeds.
+
 Unknown paths return `404` from Traefik. Compare this with the ingress-nginx lab: same result, different controller and configuration model (CRDs and `Middleware` instead of annotations).
 
 ## Cleanup
