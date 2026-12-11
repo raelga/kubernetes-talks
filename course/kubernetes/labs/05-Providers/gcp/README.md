@@ -1,5 +1,5 @@
 > **Historical guide.** These commands may be outdated and account-specific.
-> Use the maintained [GKE Terraform lab](../../../../../terraform/gcp-gke/README.md).
+> Use the maintained [GKE Terraform lab](../../../../terraform/gcp-gke/README.md).
 
 # Deploy Kubernetes in Google Cloud Platform
 
