@@ -1,3 +1,5 @@
+> **Historical guide.** These commands may be outdated. There is no maintained student AKS Terraform lab yet; AKS is shown as a prepared demonstration and this guide is kept for reference.
+
 # Deploy Kubernetes in Microsoft Azure
 
 <!-- TOC -->
