@@ -10,7 +10,7 @@ Run the commands from this directory:
 
 ```sh
 kubectl apply -f app-v1.yaml
-kubectl rollout status deployment/my-app --timeout=300s
+kubectl rollout status deployment/my-app
 ```
 
 On EKS:
@@ -51,7 +51,7 @@ Both versions should be visible. Resume and wait for completion:
 
 ```sh
 kubectl rollout resume deployment/my-app
-kubectl rollout status deployment/my-app --timeout=600s
+kubectl rollout status deployment/my-app
 ```
 
 On Kind, restart the port-forward after the rollout: it targets one v1 Pod,
@@ -67,7 +67,7 @@ Rollback remains available through the Deployment history:
 
 ```sh
 kubectl rollout undo deployment/my-app
-kubectl rollout status deployment/my-app --timeout=600s
+kubectl rollout status deployment/my-app
 ```
 
 ## Cleanup

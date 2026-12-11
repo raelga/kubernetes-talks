@@ -11,9 +11,9 @@ Run these commands from this directory:
 
 ```bash
 kubectl apply -f app-v1.yaml
-kubectl rollout status deployment/my-app-v1 --timeout=5m
+kubectl rollout status deployment/my-app-v1
 kubectl apply -f app-v2.yaml
-kubectl rollout status deployment/my-app-v2 --timeout=5m
+kubectl rollout status deployment/my-app-v2
 kubectl get deployment my-app-v1 my-app-v2
 ```
 
@@ -74,7 +74,7 @@ an approximately even split:
 
 ```bash
 kubectl scale deployment/my-app-v2 --replicas=10
-kubectl rollout status deployment/my-app-v2 --timeout=5m
+kubectl rollout status deployment/my-app-v2
 
 kubectl run canary-client --rm -i --restart=Never \
   --image=curlimages/curl:8.17.0 -- \
@@ -87,7 +87,7 @@ remove the old deployment:
 
 ```bash
 kubectl scale deployment/my-app-v1 --replicas=0
-kubectl rollout status deployment/my-app-v1 --timeout=5m
+kubectl rollout status deployment/my-app-v1
 
 kubectl run canary-client --rm -i --restart=Never \
   --image=curlimages/curl:8.17.0 -- \

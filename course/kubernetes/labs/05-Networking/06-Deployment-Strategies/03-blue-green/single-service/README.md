@@ -8,7 +8,7 @@ Run the commands from this directory:
 
 ```sh
 kubectl apply -f app-v1.yaml -f service-v1.yaml
-kubectl rollout status deployment/my-app-v1 --timeout=300s
+kubectl rollout status deployment/my-app-v1
 ```
 
 On EKS:
@@ -39,7 +39,7 @@ The response reports `Version: v1.0.0`.
 
 ```sh
 kubectl apply -f app-v2.yaml -f service-internal-v2.yaml
-kubectl rollout status deployment/my-app-v2 --timeout=300s
+kubectl rollout status deployment/my-app-v2
 kubectl port-forward service/my-app-internal 8081:80
 ```
 
