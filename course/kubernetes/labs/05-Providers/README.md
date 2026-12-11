@@ -24,7 +24,7 @@ when the lab ends.
 Overview of the managed Kubernetes solutions from GCP, AWS and Azure:
 
 - Live: https://talks.godoc.org/github.com/raelga/kubernetes-talks/clouds/kubernetes-clouds.slide
-- Plain text: [kubernetes-clouds.slide](kubernetes-clouds.slide)
+- Plain text: [kubernetes-clouds.slide](../../../../clouds/kubernetes-clouds.slide)
 
 ## Workloads
 
