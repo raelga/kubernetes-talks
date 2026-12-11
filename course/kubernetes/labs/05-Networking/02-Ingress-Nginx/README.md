@@ -58,6 +58,8 @@ neu: 200
 gatet: 200
 ```
 
+The load-balancer hostname can appear before it accepts traffic; retry until the first request succeeds.
+
 Unknown paths return `404`. On Kind, replace the URL with `http://localhost:8080/${cat}` while the port-forward runs.
 
 | Request | Service | Deployment |
