@@ -94,6 +94,12 @@ resource "google_container_cluster" "lab" {
     services_secondary_range_name = "services"
   }
 
+  addons_config {
+    http_load_balancing {
+      disabled = false
+    }
+  }
+
   master_authorized_networks_config {
     dynamic "cidr_blocks" {
       for_each = var.cluster_api_allowed_cidrs

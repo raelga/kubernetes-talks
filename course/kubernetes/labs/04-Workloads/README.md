@@ -45,7 +45,7 @@ kubectl delete namespace workloads-lab
 
 ### Optional extensions
 
-After the guided path, explore [selectors and Pod adoption](../02-ReplicaSets/README.md#3---selectors-and-pods), [manual rolling updates](../02-ReplicaSets/README.md#5---manual-rolling-update), [ConfigMap live updates](../03-Storage/03.1-ConfigMaps/README.md#update-the-configmap-live-reload), the StatefulSet, DaemonSet and scheduling labs below, or the [recreate](../05-Networking/05-deployment-strategies/01-recreate/) and [ramped](../05-Networking/05-deployment-strategies/02-ramped/) release strategies. These are not required for the session.
+After the guided path, explore [selectors and Pod adoption](../02-ReplicaSets/README.md#3---selectors-and-pods), [manual rolling updates](../02-ReplicaSets/README.md#5---manual-rolling-update), [ConfigMap live updates](../03-Storage/03.1-ConfigMaps/README.md#update-the-configmap-live-reload), the StatefulSet, DaemonSet and scheduling labs below, or the [recreate](../05-Networking/06-Deployment-Strategies/01-recreate/) and [ramped](../05-Networking/06-Deployment-Strategies/02-ramped/) release strategies. These are not required for the session.
 
 ## Scheduling: affinity, anti-affinity, taints and tolerations
 
