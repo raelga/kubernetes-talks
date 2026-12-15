@@ -107,9 +107,8 @@ kubectl describe pod -l app=hostname-node-selector | grep -A3 Events
 Expected event:
 
 ```text
-0/4 nodes are available: 1 node(s) had untolerated taint
-{node-role.kubernetes.io/control-plane: }, 3 node(s) didn't match Pod's node
-affinity/selector. Preemption: 0/4 nodes are available.
+0/4 nodes are available: 1 node(s) had untolerated taint(s), 3 node(s)
+didn't match Pod's node affinity/selector.
 ```
 
 Restore the label before continuing:
@@ -225,7 +224,7 @@ Synthetic zone labels demonstrate scheduler behaviour only; they do not provide
 real fault isolation.
 
 `11-required-pod-antiaffinity.yaml` makes the hostname rule mandatory. With
-three replicas and only two eligible workers, exactly two Pods run and one stays
+four replicas and three eligible workers, exactly three Pods run and one stays
 `Pending`:
 
 ```sh
@@ -272,8 +271,8 @@ Common taints added by Kubernetes itself:
 ### NoSchedule, Equal
 
 ```sh
-kubectl label node "$LAB_WORKER" workload=lab-taint
-kubectl taint node "$LAB_WORKER" area=vip:NoSchedule
+kubectl label node "$LAB_WORKER" workload=lab-taint --overwrite
+kubectl taint node "$LAB_WORKER" area=vip:NoSchedule --overwrite
 kubectl apply -f 07-toleration-noschedule.yaml
 kubectl get pods -l app=toleration-noschedule -o wide
 ```
@@ -286,9 +285,11 @@ Remove the toleration to see the taint from the other side: the same Pods stay
 
 ### PreferNoSchedule and the Exists operator
 
-`Exists` matches any taint with that key, regardless of value.
+`Exists` matches any taint with that key, regardless of value. Remove the
+previous taint first, otherwise the `NoSchedule` taint still blocks the Pods.
 
 ```sh
+kubectl taint node "$LAB_WORKER" area=vip:NoSchedule-
 kubectl taint node "$LAB_WORKER" area=lab:PreferNoSchedule
 kubectl apply -f 08-toleration-exists.yaml
 kubectl get pods -l app=toleration-exists -o wide

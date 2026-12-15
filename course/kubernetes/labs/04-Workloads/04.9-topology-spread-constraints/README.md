@@ -147,6 +147,11 @@ The node with four Pods is whichever the scheduler picked; only the counts are
 predictable. The tenth Pod was admitted because every domain was at the global
 minimum of three before scheduling.
 
+The manifest sets `nodeTaintsPolicy: Honor`. With the default `Ignore`, a node
+with an untolerated taint still counts as an empty domain. On a Kind cluster the
+tainted control-plane node then becomes a zero-Pod domain and blocks the rollout
+after one Pod per worker. `Honor` excludes it.
+
 Remove a worker from the eligible set and observe the difference:
 
 ```sh
@@ -158,8 +163,8 @@ kubectl get pods -l app=topology-spread -o wide
 ```
 
 Pods on the cordoned node are not evicted by cordoning; deleting them forces
-rescheduling. With two eligible domains and `maxSkew: 1`, ten replicas settle at
-`5 5` and the replacement Pods wait until the counts allow them.
+rescheduling. With two eligible domains and `maxSkew: 1`, the ten replicas
+converge toward `5 5`; the replacement Pods wait until the counts allow them.
 
 ```sh
 kubectl uncordon "$WORKER"
@@ -262,18 +267,21 @@ kubectl apply -f 06-combined-constraints.yaml
 kubectl get pods -l app=advanced-spread
 ```
 
-Then remove one zone label and watch what happens to replacements:
+Then simulate losing zones: remove the zone label from two workers, leaving one
+eligible zone, and delete a Pod so the controller creates a replacement:
 
 ```sh
-kubectl label node "${WORKERS[0]}" topology.kubernetes.io/zone-
+kubectl label node "${WORKERS[1]}" topology.kubernetes.io/zone-
+kubectl label node "${WORKERS[2]}" topology.kubernetes.io/zone-
 kubectl delete pod -l app=advanced-spread --field-selector spec.nodeName="${WORKERS[0]}"
 kubectl get pods -l app=advanced-spread -o wide
 kubectl describe pod -l app=advanced-spread | grep -A3 Events
 ```
 
-Fewer than `minDomains` eligible zones: new Pods stay `Pending` with
-`node(s) didn't match pod topology spread constraints` until a second zone is
-eligible again. Existing Pods keep running; this is not an eviction mechanism.
+Fewer than `minDomains` eligible zones: the replacement stays `Pending` with
+`didn't match pod topology spread constraints` (and `missing required label` for
+the nodes without a zone) until a second zone is eligible again. Existing Pods
+keep running; this is not an eviction mechanism.
 
 Field availability varies by Kubernetes version. Check before applying:
 

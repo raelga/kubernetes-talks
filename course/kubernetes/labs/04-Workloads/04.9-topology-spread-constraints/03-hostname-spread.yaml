@@ -23,6 +23,10 @@ spec:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: DoNotSchedule
+          # Ignore (the default) counts nodes with untolerated taints as empty
+          # domains. On a Kind cluster the tainted control-plane node then
+          # blocks the rollout after one Pod per worker. Honor excludes it.
+          nodeTaintsPolicy: Honor
           labelSelector:
             matchLabels:
               app: topology-spread
