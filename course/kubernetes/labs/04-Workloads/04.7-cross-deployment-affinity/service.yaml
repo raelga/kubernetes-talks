@@ -1,0 +1,23 @@
+# A normal ClusterIP Service. Kubernetes routes each connection to any ready
+# cache Pod, which may be on another node.
+#
+# Scheduling and networking are independent: affinity only decides where the
+# frontend Pod runs. It does not make the Service prefer that node.
+#
+# To force node-local routing, change the Service with:
+#   kubectl patch service cache -p '{"spec":{"internalTrafficPolicy":"Local"}}'
+# With Local, a connection from a node without a cache Pod is rejected, so a
+# frontend scheduled away from every cache would have no connectivity.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cache
+  labels:
+    app: cache
+spec:
+  selector:
+    app: cache
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

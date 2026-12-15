@@ -1,0 +1,43 @@
+# The frontend is a placement demonstration, not a cache client: it sleeps and
+# never connects to Redis. What matters is the affinity rule.
+#
+# requiredDuringSchedulingIgnoredDuringExecution with topologyKey
+# kubernetes.io/hostname means "schedule me on a node that already runs at least
+# one Pod labelled app: cache". If no such node exists, the Pod stays Pending.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: cache
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: frontend
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "frontend on $(hostname)"
+                sleep 30
+              done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
