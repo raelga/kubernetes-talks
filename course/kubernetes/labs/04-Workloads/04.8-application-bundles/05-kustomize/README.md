@@ -1,4 +1,14 @@
-# Argo CD with Kustomize
+# Kustomize
+
+Two examples:
+
+- [environments](environments/README.md): one application with `base` and
+  `dev`, `stage` and `prod` overlays. Start here to see how Kustomize reuses a
+  base and changes replicas, resources and configuration per environment.
+- [Argo CD](argocd/): overlays that install Argo CD and expose it with a
+  LoadBalancer service or with NGINX Ingress.
+
+## Argo CD with Kustomize
 
 The overlays install Argo CD in the `argocd` namespace. Choose one exposure method; applying another overlay updates the same installation.
 

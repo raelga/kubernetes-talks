@@ -1,0 +1,45 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: cats-prod
+namePrefix: prod-
+
+resources:
+  - namespace.yaml
+  - ../../base
+
+labels:
+  - pairs:
+      env: prod
+    includeSelectors: true
+
+replicas:
+  - name: cats
+    count: 4
+
+# The cats image is tagged per character, not per release. In a real
+# application, this is where you pin the tag or digest that production runs.
+images:
+  - name: raelga/cats
+    newTag: blanca
+
+configMapGenerator:
+  - name: cats-config
+    literals:
+      - CAT_ENV=production
+      - LOG_LEVEL=warn
+
+patches:
+  - target:
+      kind: Deployment
+      name: cats
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 200m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
