@@ -73,6 +73,89 @@ helm get values hello --namespace hello-local
 chart made outside Kubernetes (deleted buckets, external DNS records or
 migrations). Rollback is a manifest operation, not a time machine.
 
+## Per-environment values files
+
+`--set` is convenient for one value, but a release with replicas, service type,
+resources, affinity and autoscaling needs a file. This lab includes two:
+
+| File | Intent |
+|---|---|
+| `values-dev.yaml` | One replica, ClusterIP, tiny resources; runs on Kind |
+| `values-prod.yaml` | Three replicas, LoadBalancer, limits, anti-affinity |
+
+Render each one before installing. Nothing reaches the cluster:
+
+```sh
+helm template hello hello/ --namespace hello-dev -f values-dev.yaml
+helm template hello hello/ --namespace hello-prod -f values-prod.yaml
+```
+
+Diff the two results to see exactly what the environment changes:
+
+```sh
+diff <(helm template hello hello/ -f values-dev.yaml) \
+     <(helm template hello hello/ -f values-prod.yaml)
+```
+
+Install the development release. It is the one that works on Kind, because it
+asks for ClusterIP:
+
+```sh
+helm upgrade --install hello hello/ \
+  --namespace hello-local --create-namespace \
+  -f values-dev.yaml --wait
+```
+
+Confirm what the release stored. `helm get values` shows only the values that
+**you** provided, not the chart defaults:
+
+```sh
+helm get values hello --namespace hello-local
+```
+
+The chart defaults are still there underneath. To see them merged with your
+file, use `--all`:
+
+```sh
+helm get values hello --namespace hello-local --all
+```
+
+### Precedence: later wins
+
+Values are merged in this order, and the last one applied wins:
+
+1. `values.yaml` inside the chart.
+2. Every `-f` file, left to right.
+3. Every `--set`, left to right.
+
+So this keeps the dev file as the base and overrides just the replica count:
+
+```sh
+helm template hello hello/ -f values-dev.yaml --set replicaCount=2
+```
+
+And this layers a shared file under an environment file:
+
+```sh
+helm template hello hello/ -f values-dev.yaml -f values-prod.yaml
+```
+
+The second file only overrides the keys it declares; `values-prod.yaml` sets
+`service.type: LoadBalancer`, so the result is a load-balanced service even
+though the dev file said ClusterIP.
+
+### Why a file and not a flag
+
+- A file is reviewable in a pull request; a long `--set` chain is not.
+- A file is reproducible: the same file always produces the same release.
+- `helm get values` returns the file contents, so an incident review can see the
+  exact configuration that was applied.
+
+Nested keys need dots with `--set` (`--set service.type=LoadBalancer`) but plain
+YAML nesting in a file. When a key contains a dot, `--set` requires escaping
+(`--set 'annotations.service\.beta\.kubernetes\.io/aws-load-balancer-type=nlb'`),
+which is another reason to prefer a file.
+
 ## Install directly from the repository
 
 On EKS, expose the chart through an AWS load balancer:
@@ -98,6 +181,10 @@ Open <http://localhost:8080/>.
 
 The chart is pinned to `0.1.2` because it is a minimal historical example, not a
 maintained dependency.
+
+`values-dev.yaml` and `values-prod.yaml` live next to the chart, not inside it.
+A chart ships defaults; the environment-specific files belong to whoever installs
+the chart, which is why they are versioned here and passed with `-f`.
 
 ## What Helm does not do
 

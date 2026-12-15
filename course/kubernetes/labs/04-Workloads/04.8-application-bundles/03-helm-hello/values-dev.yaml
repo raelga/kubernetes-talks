@@ -1,0 +1,30 @@
+# Development values for the hello chart.
+#
+# Use it with:  helm upgrade --install hello hello/ -f values-dev.yaml
+#
+# Every key here overrides the same key in the chart's values.yaml; anything not
+# mentioned keeps the chart default.
+
+# One replica is enough to develop against and keeps a laptop cluster light.
+replicaCount: 1
+
+# ClusterIP works on Kind. A LoadBalancer would stay <pending> there because only
+# a cloud provider can provision the external address.
+service:
+  type: ClusterIP
+  port: 8080
+
+# Small requests so the Pod fits on a single-node Kind cluster.
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 64Mi
+
+# Turn the HPA off in development: it would need metrics-server and a second
+# replica to scale.
+autoscaling:
+  enabled: false
+
+nodeSelector: {}

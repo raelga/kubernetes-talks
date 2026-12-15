@@ -75,12 +75,15 @@ creates a Secret with the key pair, renews it before expiry and updates
 ## Lab map
 
 ```text
-01-kubernetes-dashboard   Legacy dashboards and RBAC (reference only)
-03-helm-hello             Helm basics
+02-kustomize              Overlays, patches and Argo CD
+03-helm-hello             Helm basics, releases and custom values files
 04-helm+operators         Charts, cert-manager, continuous reconciliation
 05-helm+grafana-operator  A domain-specific operator
-02-kustomize              Overlays and Argo CD
 ```
+
+The Kubernetes Dashboard exercise lives in `02-kustomize/dashboard`: it applies
+Kustomize to the upstream dashboard manifest instead of repeating the raw
+`kubectl apply`.
 
 ## Prerequisites
 
