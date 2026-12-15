@@ -93,64 +93,20 @@ kubectl delete namespace workloads-lab
 
 After the guided path, explore [selectors and Pod adoption](../02-ReplicaSets/README.md#3---selectors-and-pods), [manual rolling updates](../02-ReplicaSets/README.md#5---manual-rolling-update), [ConfigMap live updates](../03-Storage/03.1-ConfigMaps/README.md#update-the-configmap-live-reload), the StatefulSet, DaemonSet and scheduling labs below, or the [recreate](../05-Networking/06-Deployment-Strategies/01-recreate/) and [ramped](../05-Networking/06-Deployment-Strategies/02-ramped/) release strategies. These are not required for the session.
 
-## Scheduling: affinity, anti-affinity, taints and tolerations
+## Scheduling
 
-These exercises need multiple nodes. The manifests and expected outputs are in [04.6-affinity-and-antiaffinity](04.6-affinity-and-antiaffinity/).
+These exercises need more than one schedulable node. Each lab contains the
+manifests, expected output, failure scenarios and cleanup:
 
-Enable the labeled pool first (the same `-var` is required when destroying).
+| Lab | What it teaches |
+|---|---|
+| [04.6-affinity-and-antiaffinity](04.6-affinity-and-antiaffinity/) | Node selectors and node affinity, pod affinity and anti-affinity across nodes and zones, taints and tolerations, dedicated pools, and why scheduling is not a security boundary. |
+| [04.7-cross-deployment-affinity](04.7-cross-deployment-affinity/) | Pod affinity between two Deployments, pending Pods before the dependency exists, and the difference between scheduling and Service routing. |
+| [04.9-topology-spread-constraints](04.9-topology-spread-constraints/) | `maxSkew`, hard and soft spreading, zone placement, `minDomains`, and why strict anti-affinity does not scale. |
 
-On GKE:
-
-```sh
-cd course/terraform/gcp-gke
-terraform apply -var affinity_pool_nodes=2
-```
-
-That creates two `e2-small` nodes. On EKS (AWS Academy lab):
-
-```sh
-cd course/terraform/aws-academy-eks-managed-cluster
-terraform apply -var affinity_pool_nodes=2
-```
-
-That creates two `t3.small` nodes. Both are labeled `workload=affinity`. On Kind or another cluster, label a worker instead:
-
-```sh
-kubectl label node WORKER_NODE workload=affinity
-kubectl get nodes -l workload=affinity -L workload
-```
-
-**Node selector** — `01-node-selector.yaml` targets `workload=affinity`. Apply it and confirm the Pod lands on a labeled node; remove the label to watch it stay `Pending`:
-
-```sh
-kubectl apply -f 04.6-affinity-and-antiaffinity/01-node-selector.yaml
-kubectl get pods -l app=hostname-node-selector -o wide
-```
-
-**Pod affinity and anti-affinity** — the two Deployments use soft (`preferred`) rules to co-locate or spread three replicas:
-
-```sh
-kubectl apply -f 04.6-affinity-and-antiaffinity/04-pod-affinity.yaml \
-  -f 04.6-affinity-and-antiaffinity/05-pod-antiaffinity.yaml
-kubectl get pods -o=custom-columns=NODE:.spec.nodeName,NAME:.metadata.name --sort-by=.spec.nodeName
-```
-
-**Taints and tolerations** — taint the labeled pool, then apply the Deployment that tolerates it:
-
-```sh
-kubectl taint nodes -l workload=affinity area=vip:NoExecute
-kubectl apply -f 04.6-affinity-and-antiaffinity/06-toleration.yaml
-kubectl get pods -l app=hostname-tolerations -o wide
-```
-
-Untaint before cleanup or destroy:
-
-```sh
-kubectl taint nodes -l workload=affinity area=vip:NoExecute-
-kubectl delete -f 04.6-affinity-and-antiaffinity/
-```
-
-Destroy the extra pool with `terraform destroy -var affinity_pool_nodes=2` from the GKE lab directory, or keep it for the next exercise.
+The labs also work on EKS and GKE: create the optional `workload=affinity` pool
+with `terraform apply -var affinity_pool_nodes=2` in the corresponding Terraform
+lab, or label an existing worker.
 
 ## Labs
 
@@ -161,8 +117,10 @@ Destroy the extra pool with `terraform destroy -var affinity_pool_nodes=2` from 
 | [04.3-statefulset](04.3-statefulset/) | StatefulSet | Stable network identity and per-Pod persistent storage for stateful apps (MySQL). |
 | [04.4-daemonset](04.4-daemonset/) | DaemonSet | Run exactly one Pod copy on every node. Node-level agents and the Downward API. |
 | [04.5-jobs](04.5-jobs/) | Jobs & CronJobs | Run Pods to completion and on a schedule. `completions`, `generateName`, cron syntax. |
-| [04.6-affinity-and-antiaffinity](04.6-affinity-and-antiaffinity/) | Scheduling | Control where Pods land: node selectors, pod affinity/anti-affinity, taints & tolerations. |
-| [04.8-application-bundles](04.8-application-bundles/) | Packaging | Bundle apps with Helm, Operators, and Kustomize. *(Requires extra tooling.)* |
+| [04.6-affinity-and-antiaffinity](04.6-affinity-and-antiaffinity/) | Scheduling | Node selectors, affinity and anti-affinity, taints and tolerations, dedicated pools. |
+| [04.7-cross-deployment-affinity](04.7-cross-deployment-affinity/) | Scheduling | Affinity between two Deployments, pending Pods, scheduling versus Service routing. |
+| [04.8-application-bundles](04.8-application-bundles/) | Packaging | Helm, Operators, Kustomize, and the difference between packaging and reconciliation. *(Requires extra tooling.)* |
+| [04.9-topology-spread-constraints](04.9-topology-spread-constraints/) | Scheduling | `maxSkew`, hard and soft spreading, zones, `minDomains`. |
 
 ## Workload controller cheat sheet
 
