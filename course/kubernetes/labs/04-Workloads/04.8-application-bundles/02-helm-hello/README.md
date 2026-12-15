@@ -1,8 +1,13 @@
 # Helm hello chart
 
+A chart is a package: templates, default values and metadata. A **release** is a
+named installation of that chart in a namespace, with its own values and a
+revision history. `helm template` renders the manifests locally, which is the
+fastest way to see what Helm would send to the API.
+
 Install Helm 3 by following the [official instructions](https://helm.sh/docs/intro/install/).
 
-## Inspect and install the chart locally
+## Inspect the chart before installing
 
 ```sh
 helm repo add cloudecho https://cloudecho.github.io/charts/
@@ -10,6 +15,34 @@ helm repo update
 helm pull cloudecho/hello --version 0.1.2 --untar
 helm lint hello/
 ```
+
+Render the manifests without touching the cluster:
+
+```sh
+helm template hello hello/ --namespace hello-local
+```
+
+Compare that output with the templates in `hello/templates/`. Everything Helm
+adds (release name, namespace, labels, values) is visible there. Useful flags:
+
+```sh
+helm template hello hello/ --namespace hello-local --set service.port=8081
+helm template hello hello/ --namespace hello-local --debug
+```
+
+`--debug` also shows values and computed templates, which helps when a template
+fails to render.
+
+### Chart, values, release, revision
+
+- `Chart.yaml` describes the chart: name, version, dependencies.
+- `values.yaml` holds defaults; `--set` and `-f my-values.yaml` override them.
+- `helm install` creates release 1; each `helm upgrade` creates a new revision.
+- `helm history` lists revisions; `helm rollback` returns to a previous one.
+- Dependencies declared in `Chart.yaml` are fetched by `helm dependency build`
+  and stored under `charts/`.
+
+## Install the local chart
 
 ```sh
 helm upgrade --install hello hello/ \
@@ -25,12 +58,20 @@ kubectl port-forward --namespace hello-local service/hello 8080:8080
 
 Open <http://localhost:8080/>.
 
-Remove the local release:
+### Upgrade and roll back
+
+Change a value and observe the revision history:
 
 ```sh
-helm uninstall hello --namespace hello-local
-kubectl delete namespace hello-local
+helm upgrade hello hello/ --namespace hello-local --set replicaCount=2 --wait
+helm history hello --namespace hello-local
+helm rollback hello 1 --namespace hello-local
+helm get values hello --namespace hello-local
 ```
+
+`helm rollback` re-applies a previous revision, but it cannot reverse changes a
+chart made outside Kubernetes (deleted buckets, external DNS records or
+migrations). Rollback is a manifest operation, not a time machine.
 
 ## Install directly from the repository
 
@@ -55,9 +96,19 @@ kubectl port-forward --namespace hello service/my-hello 8080:8080
 
 Open <http://localhost:8080/>.
 
+The chart is pinned to `0.1.2` because it is a minimal historical example, not a
+maintained dependency.
+
+## What Helm does not do
+
+Helm renders and records releases. It does not watch the cluster: if someone
+edits or deletes a resource, Helm does not restore it until the next upgrade.
+For continuous reconciliation use a GitOps controller or an operator.
+
 ## Cleanup
 
 ```sh
+helm uninstall hello --namespace hello-local
 helm uninstall my-hello --namespace hello
-kubectl delete namespace hello
+kubectl delete namespace hello-local hello --ignore-not-found
 ```
