@@ -1,0 +1,29 @@
+# A small cache Deployment. Its Pods carry the label app: cache, which is what
+# the frontend affinity rule selects. The image is a real Redis server so the
+# example stays close to production, even though the frontend does not use it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cache
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cache
+  template:
+    metadata:
+      labels:
+        app: cache
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.2-alpine
+          ports:
+            - name: redis
+              containerPort: 6379
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
