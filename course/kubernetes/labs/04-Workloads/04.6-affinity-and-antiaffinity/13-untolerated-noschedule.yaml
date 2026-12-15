@@ -1,0 +1,45 @@
+# Same placement as 07-toleration-noschedule.yaml, but WITHOUT the toleration.
+# The nodeSelector points at the tainted node, so the Pods cannot be scheduled
+# anywhere else and stay Pending with "had untolerated taint(s)".
+#
+#   kubectl label node WORKER_NODE workload=lab-taint --overwrite
+#   kubectl taint node WORKER_NODE area=vip:NoSchedule --overwrite
+#   kubectl apply -f 13-untolerated-noschedule.yaml
+#
+# This is the failure case the taint is meant to produce: a workload that asks
+# for a reserved node without being allowed to use it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: toleration-untolerated
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: toleration-untolerated
+  template:
+    metadata:
+      labels:
+        app: toleration-untolerated
+    spec:
+      nodeSelector:
+        workload: lab-taint
+      containers:
+        - name: hostname
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
+          env:
+            - name: APP_NAME
+              value: toleration-untolerated
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
