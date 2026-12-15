@@ -21,12 +21,16 @@ resources:
     cpu: 500m
     memory: 128Mi
 
-# Pin the Pod to nodes that are intended for this workload. With no such nodes
-# the Pods stay Pending, which is the point of a node selector.
-nodeSelector:
-  workload: general
+# nodeSelector is intentionally left unset. No Kind, EKS or GKE node in these
+# labs carries a "workload" label, so setting one here would leave every Pod
+# Pending and turn a Helm exercise into a scheduling exercise. If you run this
+# values file on a cluster that does have dedicated nodes, uncomment and adapt:
+#
+# nodeSelector:
+#   workload: general
 
 # Spread replicas across nodes so losing one node does not remove the service.
+# This is a soft rule: on a single-node cluster the Pods still schedule.
 affinity:
   podAntiAffinity:
     preferredDuringSchedulingIgnoredDuringExecution:

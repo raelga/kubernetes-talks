@@ -26,5 +26,3 @@ resources:
 # replica to scale.
 autoscaling:
   enabled: false
-
-nodeSelector: {}
