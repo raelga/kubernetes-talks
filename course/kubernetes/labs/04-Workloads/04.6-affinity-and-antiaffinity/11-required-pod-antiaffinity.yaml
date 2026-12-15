@@ -1,8 +1,8 @@
 # Hard pod anti-affinity: no two replicas may share a node.
 # requiredDuringSchedulingIgnoredDuringExecution makes the rule mandatory.
 #
-# With three replicas and only two schedulable nodes, one Pod stays Pending,
-# which shows the difference from the preferred rule in 05-pod-antiaffinity.yaml.
+# With four replicas and three schedulable nodes, three Pods run and one stays
+# Pending, which shows the difference from the preferred rule in 05-pod-antiaffinity.yaml.
 # This is also why strict anti-affinity scales badly: the maximum number of
 # replicas equals the number of eligible topology domains.
 apiVersion: apps/v1
@@ -10,7 +10,7 @@ kind: Deployment
 metadata:
   name: hostname-required-antiaffinity
 spec:
-  replicas: 3
+  replicas: 4
   selector:
     matchLabels:
       app: hostname-required-antiaffinity
