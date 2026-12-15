@@ -1,7 +1,10 @@
 # Hard pod anti-affinity: no two replicas may share a node.
 # requiredDuringSchedulingIgnoredDuringExecution makes the rule mandatory.
+#
 # With three replicas and only two schedulable nodes, one Pod stays Pending,
 # which shows the difference from the preferred rule in 05-pod-antiaffinity.yaml.
+# This is also why strict anti-affinity scales badly: the maximum number of
+# replicas equals the number of eligible topology domains.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -25,19 +28,17 @@ spec:
               topologyKey: kubernetes.io/hostname
       containers:
         - name: hostname
-          image: ubuntu:trusty
-          command: ["/bin/sh"]
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
           args:
-            - -c
-            - >-
-              while [ true ]; do
-              echo "required anti-affinity running on $(hostname)" ;
-              sleep 10 ;
+            - |
+              while true; do
+                echo "required anti-affinity running on $(hostname)"
+                sleep 10
               done
           resources:
             requests:
               cpu: 10m
-              memory: 32M
+              memory: 32Mi
             limits:
-              cpu: 10m
-              memory: 32M
+              memory: 64Mi

@@ -2,6 +2,10 @@
 # This is the inverse of 02-node-affinity.yaml and shows that matchExpressions
 # is not limited to In. It also demonstrates that node affinity can exclude
 # nodes without using taints.
+#
+# Removing the workload=affinity label from a node does not evict Pods that are
+# already running there: the rule is evaluated at scheduling time only. Delete
+# and recreate these Pods to observe the new placement.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -27,19 +31,17 @@ spec:
                       - affinity
       containers:
         - name: hostname
-          image: ubuntu:trusty
-          command: ["/bin/sh"]
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
           args:
-            - -c
-            - >-
-              while [ true ]; do
-              echo "avoiding the affinity pool on $(hostname)" ;
-              sleep 10 ;
+            - |
+              while true; do
+                echo "avoiding the affinity pool on $(hostname)"
+                sleep 10
               done
           resources:
             requests:
               cpu: 10m
-              memory: 32M
+              memory: 32Mi
             limits:
-              cpu: 10m
-              memory: 32M
+              memory: 64Mi

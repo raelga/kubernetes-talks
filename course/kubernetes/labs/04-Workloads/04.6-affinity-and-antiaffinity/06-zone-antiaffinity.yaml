@@ -1,0 +1,56 @@
+# Zone-based pod anti-affinity, kept separate from the hostname example so both
+# behaviours are observable on their own.
+#
+# topologyKey must be a node label key. topology.kubernetes.io/zone is the
+# standard well-known label. Managed clusters label nodes automatically; on Kind
+# there are no zones, so simulate two domains first:
+#
+#   kubectl label node kind-worker  topology.kubernetes.io/zone=zone-a
+#   kubectl label node kind-worker2 topology.kubernetes.io/zone=zone-b
+#   kubectl label node kind-worker3 topology.kubernetes.io/zone=zone-a
+#
+# The rule is preferred: with only two zones and three replicas, two Pods share
+# a zone and none stays Pending. Synthetic labels only demonstrate scheduler
+# behaviour; they provide no real fault isolation.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hostname-zone-antiaffinity
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hostname-zone-antiaffinity
+  template:
+    metadata:
+      labels:
+        app: hostname-zone-antiaffinity
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: hostname-zone-antiaffinity
+                topologyKey: topology.kubernetes.io/zone
+      containers:
+        - name: hostname
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
+          env:
+            - name: APP_NAME
+              value: hostname-zone-antiaffinity
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

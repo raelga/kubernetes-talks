@@ -1,0 +1,51 @@
+# Exists matches any taint with this key, regardless of its value. Combine it
+# with a soft taint to show that PreferNoSchedule is only a hint:
+#
+#   kubectl taint node WORKER_NODE area=lab:PreferNoSchedule
+#
+# Wait for the scheduler to fill the other nodes, then delete these Pods and
+# recreate them. If the only node with capacity is softly tainted, Pods with
+# this toleration can land there; without the toleration the scheduler tries
+# other nodes first, but may still use the tainted one rather than leave the Pod
+# Pending.
+#
+# PreferNoSchedule never evicts running Pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: toleration-exists
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: toleration-exists
+  template:
+    metadata:
+      labels:
+        app: toleration-exists
+    spec:
+      nodeSelector:
+        workload: lab-taint
+      tolerations:
+        - key: area
+          operator: Exists
+          effect: PreferNoSchedule
+      containers:
+        - name: hostname
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
+          env:
+            - name: APP_NAME
+              value: toleration-exists
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

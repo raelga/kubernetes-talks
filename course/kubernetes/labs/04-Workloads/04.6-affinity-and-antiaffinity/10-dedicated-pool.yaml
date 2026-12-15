@@ -1,0 +1,49 @@
+# Dedicated pool: the taint repels ordinary Pods, the toleration permits this
+# workload on the tainted nodes, and the nodeSelector requires placement there.
+#
+# A toleration alone only allows; it does not attract. Without the nodeSelector
+# this Pod could run on any node. Requiring both mechanisms gives you a pool
+# that only the intended workload can use.
+#
+#   kubectl label node WORKER_NODE workload=affinity
+#   kubectl taint node WORKER_NODE area=vip:NoSchedule
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dedicated-pool
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: dedicated-pool
+  template:
+    metadata:
+      labels:
+        app: dedicated-pool
+    spec:
+      nodeSelector:
+        workload: affinity
+      tolerations:
+        - key: area
+          operator: Equal
+          value: vip
+          effect: NoSchedule
+      containers:
+        - name: hostname
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
+          env:
+            - name: APP_NAME
+              value: dedicated-pool
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

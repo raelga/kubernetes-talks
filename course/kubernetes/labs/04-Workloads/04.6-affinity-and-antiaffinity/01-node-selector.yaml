@@ -1,6 +1,7 @@
-# nodeSelector is a hard requirement: the Pod is only scheduled on nodes whose
+# nodeSelector is a hard requirement: the Pod is scheduled only on nodes whose
 # labels match every entry. There is no "preferred" mode.
-# Apply it on the affinity pool (workload=affinity) or label a Kind worker with
+#
+# Prepare a node first:
 #   kubectl label node WORKER_NODE workload=affinity
 # Without a matching node the Pod stays Pending.
 apiVersion: apps/v1
@@ -8,6 +9,7 @@ kind: Deployment
 metadata:
   name: hostname-node-selector
 spec:
+  replicas: 2
   strategy:
     type: Recreate
   selector:
@@ -22,25 +24,20 @@ spec:
         workload: affinity
       containers:
         - name: hostname
-          image: ubuntu:trusty
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
           env:
             - name: APP_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.labels['app']
-          command:
-            - /bin/sh
-          args:
-            - -c
-            - >-
-              while [ true ]; do
-              echo "${APP_NAME} app deployment running on $(hostname)" ;
-              sleep 10 ;
-              done
+              value: hostname-node-selector
           resources:
             requests:
               cpu: 10m
-              memory: 32M
+              memory: 32Mi
             limits:
-              cpu: 10m
-              memory: 32M
+              memory: 64Mi

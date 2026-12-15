@@ -1,15 +1,16 @@
 # preferredDuringSchedulingIgnoredDuringExecution is a soft rule: the scheduler
 # scores matching nodes higher (weight 100 here) but still places the Pod
-# elsewhere if it does not fit. It never leaves the Pod Pending for this reason.
-# Lower weights make the preference weaker; several terms can compete.
+# elsewhere if no matching node is available. It never leaves the Pod Pending
+# for this reason.
+#
+# Do not assume an exact distribution: several Pods can share a node, and this
+# rule does not spread them. See 04.9-topology-spread-constraints for spreading.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: hostname-preferred-node-affinity
 spec:
   replicas: 3
-  strategy:
-    type: RollingUpdate
   selector:
     matchLabels:
       app: hostname-preferred-node-affinity
@@ -30,25 +31,20 @@ spec:
                       - affinity
       containers:
         - name: hostname
-          image: ubuntu:trusty
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
           env:
             - name: APP_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.labels['app']
-          command:
-            - /bin/sh
-          args:
-            - -c
-            - >-
-              while [ true ]; do
-              echo "${APP_NAME} app deployment running on $(hostname)" ;
-              sleep 10 ;
-              done
+              value: hostname-preferred-node-affinity
           resources:
             requests:
               cpu: 10m
-              memory: 32M
+              memory: 32Mi
             limits:
-              cpu: 10m
-              memory: 32M
+              memory: 64Mi

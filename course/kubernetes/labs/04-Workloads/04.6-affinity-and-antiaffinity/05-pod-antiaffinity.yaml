@@ -1,16 +1,17 @@
 # podAntiAffinity repels Pods from nodes that already run Pods matching
 # labelSelector. This is a soft (preferred) rule: the scheduler spreads the three
 # replicas across nodes when possible but does not leave any Pending.
+#
+# topologyKey identifies a node label key, not a key=value expression.
+# kubernetes.io/hostname scopes the rule to "same node".
 # Switch to requiredDuringSchedulingIgnoredDuringExecution for a hard spread
-# (see 07-required-pod-antiaffinity.yaml).
+# (see 11-required-pod-antiaffinity.yaml).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: hostname-anti-affinity
 spec:
-  replicas: 10
-  strategy:
-    type: RollingUpdate
+  replicas: 3
   selector:
     matchLabels:
       app: hostname-anti-affinity
@@ -19,30 +20,6 @@ spec:
       labels:
         app: hostname-anti-affinity
     spec:
-      containers:
-        - name: hostname
-          image: ubuntu:trusty
-          env:
-            - name: APP_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.labels['app']
-          command:
-            - /bin/sh
-          args:
-            - -c
-            - >-
-              while [ true ]; do
-              echo "${APP_NAME} app deployment running on $(hostname)" ;
-              sleep 10 ;
-              done
-          resources:
-            requests:
-              cpu: 10m
-              memory: 32M
-            limits:
-              cpu: 10m
-              memory: 32M
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -51,10 +28,23 @@ spec:
                 labelSelector:
                   matchLabels:
                     app: hostname-anti-affinity
-                topologyKey: "kubernetes.io/hostname"
-            - weight: 50
-              podAffinityTerm:
-                labelSelector:
-                  matchLabels:
-                    app: hostname-anti-affinity
-                topologyKey: "failure-domain.beta.kubernetes.io/zone=us-east-1b"
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: hostname
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
+          env:
+            - name: APP_NAME
+              value: hostname-anti-affinity
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

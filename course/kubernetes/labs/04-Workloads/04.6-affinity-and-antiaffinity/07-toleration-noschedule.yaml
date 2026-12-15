@@ -1,0 +1,49 @@
+# NoSchedule: blocks NEW Pods from the tainted node. Pods already running there
+# stay. The toleration below uses operator Equal, so key AND value must match.
+#
+# Prepare one dedicated node (never taint shared infrastructure):
+#   kubectl label node WORKER_NODE workload=lab-taint
+#   kubectl taint node WORKER_NODE area=vip:NoSchedule
+#
+# The nodeSelector keeps this workload on the tainted node on purpose, so the
+# toleration is what allows it to run there.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: toleration-noschedule
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: toleration-noschedule
+  template:
+    metadata:
+      labels:
+        app: toleration-noschedule
+    spec:
+      nodeSelector:
+        workload: lab-taint
+      tolerations:
+        - key: area
+          operator: Equal
+          value: vip
+          effect: NoSchedule
+      containers:
+        - name: hostname
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
+          env:
+            - name: APP_NAME
+              value: toleration-noschedule
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
