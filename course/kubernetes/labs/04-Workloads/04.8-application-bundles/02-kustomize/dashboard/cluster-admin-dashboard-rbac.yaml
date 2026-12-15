@@ -1,0 +1,37 @@
+# Grants the dashboard's ServiceAccount cluster-admin.
+#
+# LAB ONLY. This is the same permission level as a kubeconfig for the cluster
+# administrator: anyone who can read the token can do anything in the cluster.
+# Never ship this in a real environment; there, create a dedicated
+# ServiceAccount with a narrowly scoped ClusterRole instead.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cluster-admin-dashboard
+  namespace: kubernetes-dashboard
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  # Cluster-scoped objects have no namespace: do not set metadata.namespace.
+  name: cluster-admin-dashboard-rolebinding
+subjects:
+  - kind: ServiceAccount
+    name: cluster-admin-dashboard
+    namespace: kubernetes-dashboard
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io
+---
+# Long-lived token for the login form. Creating this Secret by hand is still
+# supported: the token controller fills it with a token for the named
+# ServiceAccount.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cluster-admin-dashboard-token
+  namespace: kubernetes-dashboard
+  annotations:
+    kubernetes.io/service-account.name: cluster-admin-dashboard
+type: kubernetes.io/service-account-token

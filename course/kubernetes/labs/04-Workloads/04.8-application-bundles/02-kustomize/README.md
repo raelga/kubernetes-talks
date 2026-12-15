@@ -4,11 +4,13 @@ Kustomize composes plain YAML: it takes existing manifests, layers patches on
 top and renders a single output. There are no templates and no placeholders to
 learn, so what you review is close to what the cluster receives.
 
-Three examples, in this order:
+Four examples, in this order:
 
 - [environments](environments/README.md): one application with `base` and
   `dev`, `stage` and `prod` overlays. Start here to see how Kustomize reuses a
   base and changes replicas, resources and configuration per environment.
+- [dashboard](dashboard/README.md): patch a remote manifest with a JSON 6902
+  patch and an explicit target, and add local RBAC on top of it.
 - [guestbook](guestbook/README.md): patch a manifest hosted on the internet.
   Kustomize fetches the upstream guestbook and turns its `frontend` Service into
   a LoadBalancer, without copying the file into the repository.
