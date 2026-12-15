@@ -1,0 +1,43 @@
+# Production-like values for the hello chart.
+#
+# Use it with:  helm upgrade --install hello hello/ -f values-prod.yaml
+#
+# This file is the release contract: whatever is here is what the cluster will
+# get, so keep it in Git next to the chart it belongs to.
+
+replicaCount: 3
+
+service:
+  # On EKS, GKE or AKS the cloud controller creates a real external load
+  # balancer. On Kind the Service stays <pending>, which is expected.
+  type: LoadBalancer
+  port: 8080
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 128Mi
+
+# Pin the Pod to nodes that are intended for this workload. With no such nodes
+# the Pods stay Pending, which is the point of a node selector.
+nodeSelector:
+  workload: general
+
+# Spread replicas across nodes so losing one node does not remove the service.
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: hello
+
+# Prefer a graceful rollout: the chart does not set a strategy, so this is where
+# the release decides how many Pods may be unavailable during an upgrade.
+autoscaling:
+  enabled: false
