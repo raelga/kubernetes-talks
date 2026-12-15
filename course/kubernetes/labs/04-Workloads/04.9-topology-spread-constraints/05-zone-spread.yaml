@@ -1,0 +1,37 @@
+# Scenario E: zone-level topology spread.
+# Requires nodes labelled topology.kubernetes.io/zone. Managed clusters set it;
+# on Kind, simulate zones first (see README). DoNotSchedule keeps the 3/3/3
+# balance across two or three zones; with two zones, nine replicas cannot be
+# perfectly even under maxSkew 1.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zone-spread
+spec:
+  replicas: 9
+  selector:
+    matchLabels:
+      app: zone-spread
+  template:
+    metadata:
+      labels:
+        app: zone-spread
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: zone-spread
+      containers:
+        - name: app
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do sleep 3600; done"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi

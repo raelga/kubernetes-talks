@@ -1,0 +1,29 @@
+# Scenario A: no explicit scheduling constraints.
+# Nine replicas with no affinity and no topology spread. The default scheduler
+# balances by resource usage and scoring, so the result is usually uneven but
+# still spread. It is not a guarantee, and Pods may share nodes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spread-baseline
+spec:
+  replicas: 9
+  selector:
+    matchLabels:
+      app: spread-baseline
+  template:
+    metadata:
+      labels:
+        app: spread-baseline
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do sleep 3600; done"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi

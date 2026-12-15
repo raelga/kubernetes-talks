@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 230" width="660" height="230" role="img" aria-labelledby="t">
+  <title id="t">Topology spread with maxSkew 1</title>
+  <g font-family="sans-serif">
+    <rect x="20" y="50" width="190" height="150" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <text x="115" y="40" text-anchor="middle" font-size="13" fill="var(--muted)">worker-1</text>
+    <rect x="45" y="75" width="40" height="30" rx="4" fill="none" stroke="var(--c1)" stroke-width="2"/>
+    <rect x="95" y="75" width="40" height="30" rx="4" fill="none" stroke="var(--c1)" stroke-width="2"/>
+    <rect x="145" y="75" width="40" height="30" rx="4" fill="none" stroke="var(--c1)" stroke-width="2"/>
+    <text x="115" y="170" text-anchor="middle" font-size="14" fill="var(--fg)">3</text>
+
+    <rect x="235" y="50" width="190" height="150" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <text x="330" y="40" text-anchor="middle" font-size="13" fill="var(--muted)">worker-2</text>
+    <rect x="260" y="75" width="40" height="30" rx="4" fill="none" stroke="var(--c2)" stroke-width="2"/>
+    <rect x="310" y="75" width="40" height="30" rx="4" fill="none" stroke="var(--c2)" stroke-width="2"/>
+    <rect x="360" y="75" width="40" height="30" rx="4" fill="none" stroke="var(--c2)" stroke-width="2"/>
+    <text x="330" y="170" text-anchor="middle" font-size="14" fill="var(--fg)">3</text>
+
+    <rect x="450" y="50" width="190" height="150" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <text x="545" y="40" text-anchor="middle" font-size="13" fill="var(--muted)">worker-3</text>
+    <rect x="475" y="75" width="40" height="30" rx="4" fill="none" stroke="var(--c3)" stroke-width="2"/>
+    <rect x="525" y="75" width="40" height="30" rx="4" fill="none" stroke="var(--c3)" stroke-width="2"/>
+    <rect x="575" y="75" width="40" height="30" rx="4" fill="none" stroke="var(--c3)" stroke-width="2"/>
+    <text x="545" y="170" text-anchor="middle" font-size="14" fill="var(--fg)">3</text>
+
+    <text x="330" y="225" text-anchor="middle" font-size="12" fill="var(--muted)">9 replicas · topologyKey kubernetes.io/hostname · maxSkew 1</text>
+  </g>
+</svg>

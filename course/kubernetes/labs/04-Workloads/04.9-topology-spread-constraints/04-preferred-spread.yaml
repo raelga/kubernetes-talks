@@ -1,0 +1,42 @@
+# Scenario D: soft topology spread.
+# ScheduleAnyway applies the skew as a scoring preference instead of a filter.
+# The constraint pushes toward balance but never leaves a Pod Pending.
+#
+# The nodeSelector creates a conflict on purpose: label a single worker with
+#   kubectl label node WORKER_NODE spread=preferred
+# All nine Pods then land on that worker even though the skew is violated. This
+# is the difference between enforcing and preferring.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: soft-spread
+spec:
+  replicas: 9
+  selector:
+    matchLabels:
+      app: soft-spread
+  template:
+    metadata:
+      labels:
+        app: soft-spread
+    spec:
+      nodeSelector:
+        spread: preferred
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: soft-spread
+      containers:
+        - name: app
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do sleep 3600; done"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi

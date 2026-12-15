@@ -1,0 +1,39 @@
+# Scenario C: required topology spread across nodes.
+# maxSkew 1 means the difference between any two eligible domains cannot exceed
+# one. DoNotSchedule makes it a hard rule, so extra Pods stay Pending until a
+# domain has room.
+#
+# The Pod template labels must match labelSelector, otherwise the constraint
+# does not count the Deployment's own Pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: topology-spread
+spec:
+  replicas: 9
+  selector:
+    matchLabels:
+      app: topology-spread
+  template:
+    metadata:
+      labels:
+        app: topology-spread
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: topology-spread
+      containers:
+        - name: app
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do sleep 3600; done"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
