@@ -17,6 +17,12 @@ replicas:
   - name: cats
     count: 1
 
+# Each environment pins its own tag. The base keeps a working default so it can
+# be rendered alone, but no overlay relies on it.
+images:
+  - name: raelga/cats
+    newTag: blanca
+
 configMapGenerator:
   - name: cats-config
     literals:

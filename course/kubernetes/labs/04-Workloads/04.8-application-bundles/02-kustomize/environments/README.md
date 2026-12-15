@@ -19,6 +19,7 @@ environments/
 
 | | dev | stage | prod |
 |---|---|---|---|
+| Image | `raelga/cats:blanca` | `raelga/cats:lia` | `raelga/cats:liam` |
 | Namespace | `cats-dev` | `cats-stage` | `cats-prod` |
 | Name prefix | `dev-` | `stage-` | `prod-` |
 | Replicas | 1 | 2 | 4 |
@@ -46,7 +47,19 @@ diff <(kubectl kustomize overlays/stage) <(kubectl kustomize overlays/prod)
 ```
 
 Look for the prefixed names (`dev-cats`, `stage-cats`, `prod-cats`), the
-namespace, the replica count, the resource block, and the generated ConfigMap.
+namespace, the replica count, the image tag, the resource block, and the
+generated ConfigMap.
+
+Each overlay pins its own `raelga/cats` tag through an `images` block, so the
+same manifest ships a different build per environment:
+
+```sh
+kubectl kustomize overlays/stage | grep image:
+```
+
+The base keeps `blanca` as a working default so it can be rendered alone, but no
+overlay relies on it. In a real pipeline the tag or digest here is what a release
+process bumps; production should be pinned by digest, not by a moving tag.
 
 ## Deploy one environment
 

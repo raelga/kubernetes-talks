@@ -17,6 +17,11 @@ replicas:
   - name: cats
     count: 2
 
+# Stage runs a different build of the same application.
+images:
+  - name: raelga/cats
+    newTag: lia
+
 configMapGenerator:
   - name: cats-config
     literals:
