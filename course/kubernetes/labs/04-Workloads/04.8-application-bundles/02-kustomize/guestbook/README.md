@@ -52,6 +52,41 @@ kubectl port-forward service/frontend 8080:80
 curl http://localhost:8080/
 ```
 
+## Apple Silicon note
+
+The upstream `redis-follower` image (`gb-redis-follower`) is built for x86-64
+only. On an arm64 laptop it starts under emulation and the container crashes
+with a segmentation fault, so the follower Pods restart forever while the
+leader and the frontend stay healthy.
+
+Replace that one container image with a multi-architecture Redis when you work
+on arm64. Add a second patch to the same kustomization:
+
+```yaml
+# patch-follower-arm64.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-follower
+spec:
+  template:
+    spec:
+      containers:
+        - name: follower
+          image: redis:8.2-alpine
+          args: ["redis-server", "--replicaof", "redis-leader", "6379"]
+```
+
+```yaml
+patches:
+  - path: patch-frontend-loadbalancer.yaml
+  - path: patch-follower-arm64.yaml
+```
+
+This is the same mechanism as the Service patch, now targeting a Deployment:
+`kubectl kustomize .` shows both changes before you apply anything. On x86
+machines and on regional EKS or GKE node pools you do not need it.
+
 ## Why patch instead of copying
 
 - The upstream file keeps tracking fixes to images, probes and labels.
