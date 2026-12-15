@@ -281,7 +281,15 @@ The Pods run on the tainted worker because they tolerate `area=vip:NoSchedule`
 and the `nodeSelector` requires that node.
 
 Remove the toleration to see the taint from the other side: the same Pods stay
-`Pending`, because the selector points at a node they cannot enter.
+`Pending`, because the selector points at a node they cannot enter. The
+`13-untolerated-noschedule.yaml` manifest is that case prepared in advance:
+
+```sh
+kubectl apply -f 13-untolerated-noschedule.yaml
+kubectl get pods -l app=toleration-untolerated
+kubectl describe pod -l app=toleration-untolerated | grep -A3 Events
+kubectl delete -f 13-untolerated-noschedule.yaml
+```
 
 ### PreferNoSchedule and the Exists operator
 
@@ -338,7 +346,7 @@ batch jobs.
 ### Cleanup
 
 ```sh
-kubectl delete deployment -l 'app in (toleration-noschedule,toleration-exists,toleration-noexecute,dedicated-pool)'
+kubectl delete deployment -l 'app in (toleration-noschedule,toleration-untolerated,toleration-exists,toleration-noexecute,dedicated-pool)'
 kubectl taint node "$LAB_WORKER" area=vip:NoExecute- area=lab:PreferNoSchedule- area=vip:NoSchedule- || true
 kubectl label node "$LAB_WORKER" workload-
 ```
