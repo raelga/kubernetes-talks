@@ -80,10 +80,6 @@ it as a maintained component.
 ## Guestbook
 
 ```sh
-kubectl apply -f guestbook
-kubectl rollout status deployment/redis-master --timeout=300s
-kubectl rollout status deployment/redis-slave --timeout=300s
-kubectl rollout status deployment/guestbook --timeout=300s
 kubectl apply -f guestbook-http-ingress.yaml
 ```
 

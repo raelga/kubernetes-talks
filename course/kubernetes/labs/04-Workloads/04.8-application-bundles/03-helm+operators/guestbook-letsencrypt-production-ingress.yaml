@@ -17,7 +17,6 @@ spec:
             path: /
             backend:
               service:
-                name: guestbook-np
                 port:
                   number: 80
     - host: ssl.eks-lab.rael.io
@@ -27,24 +26,9 @@ spec:
             path: /
             backend:
               service:
-                name: guestbook-np
                 port:
                   number: 80
   tls:
     - hosts:
         - ssl.eks-lab.rael.io
       secretName: ssl.eks-lab.rael.io-cert
----
-kind: Service
-apiVersion: v1
-metadata:
-  name: guestbook-np
-  labels:
-    app: guestbook
-spec:
-  ports:
-    - port: 80
-      targetPort: http-server
-  selector:
-    app: guestbook
-  type: NodePort

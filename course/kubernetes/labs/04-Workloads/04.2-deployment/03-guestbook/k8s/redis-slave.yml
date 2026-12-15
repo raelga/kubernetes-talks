@@ -20,7 +20,8 @@ spec:
     spec:
       containers:
         - name: redis-slave
-          image: ibmcom/guestbook-redis-slave:v2
+          image: redis:8.2-alpine
+          args: ["redis-server", "--replicaof", "redis-master", "6379"]
           ports:
             - name: redis-server
               containerPort: 6379

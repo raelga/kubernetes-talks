@@ -7,15 +7,30 @@ main ways to package and operate that bundle.
 | Approach | What it does | What it does not do |
 |---|---|---|
 | Plain manifests | Declarative resources applied with `kubectl` | No packaging, templating, versioning or reconciliation |
-| [Helm](02-helm-hello/) | Packages manifests into charts, renders templates, tracks releases and revisions | Does not watch the cluster or repair drift |
-| [Kustomize](05-kustomize/) | Composes and patches plain YAML without templates, per environment | Does not watch the cluster or repair drift |
-| [Operators](03-helm+operators/) | A controller reconciles custom resources continuously | Not a packaging format; packaged and installed with Helm or Kustomize |
+| [Kustomize](02-kustomize/) | Composes and patches plain YAML without templates, per environment, including remote manifests | Does not watch the cluster or repair drift |
+| [Helm](03-helm-hello/) | Packages manifests into charts, renders templates, tracks releases and revisions | Does not watch the cluster or repair drift |
+| [Operators](04-helm+operators/) | A controller reconciles custom resources continuously | Not a packaging format; packaged and installed with Helm or Kustomize |
 | Higher-level platforms | GitOps, cloud composition, operator lifecycle | Different problem spaces; not interchangeable |
 
 The key distinction: **Helm and Kustomize produce manifests**. They run once, at
 install or render time. An **operator runs all the time**: it compares desired and
 actual state and acts on the difference. A GitOps controller such as Argo CD or
 Flux has that same continuous loop, but for arbitrary manifests stored in Git.
+
+## Kustomize
+
+Kustomize has no templates: it starts from plain YAML and applies overlays. It is
+built into `kubectl`.
+
+- [Environments](02-kustomize/environments/): one base, three overlays (dev,
+  stage, prod) with different replicas, resources, namespaces and images.
+- [Guestbook](02-kustomize/guestbook/): fetch a manifest from the internet and
+  patch its `frontend` Service into a LoadBalancer.
+- [Argo CD](02-kustomize/argocd/): Kustomize overlays that install Argo CD.
+
+Generated ConfigMaps are content-hashed. Changing a value changes the generated
+name, which changes the Pod template, which triggers a rollout. That is the
+intended way to force Pods to pick up configuration.
 
 ## Helm
 
@@ -24,22 +39,9 @@ a named installation of a chart in a namespace, with its own values and
 revision history. `helm template` renders locally without touching the cluster;
 `helm upgrade` creates a new revision; `helm rollback` returns to a previous one.
 
-- [Helm hello](02-helm-hello/): render, install, upgrade, roll back, uninstall.
-- [Helm and operators](03-helm+operators/): install Prometheus, ingress-nginx and
+- [Helm hello](03-helm-hello/): render, install, upgrade, roll back, uninstall.
+- [Helm and operators](04-helm+operators/): install Prometheus, ingress-nginx and
   cert-manager from charts, and watch cert-manager reconcile certificates.
-
-## Kustomize
-
-Kustomize has no templates: it starts from plain YAML and applies overlays. It is
-built into `kubectl`.
-
-- [Environments](05-kustomize/environments/): one base, three overlays (dev,
-  stage, prod) with different replicas, resources, namespaces and images.
-- [Argo CD](05-kustomize/argocd/): Kustomize overlays that install Argo CD.
-
-Generated ConfigMaps are content-hashed. Changing a value changes the generated
-name, which changes the Pod template, which triggers a rollout. That is the
-intended way to force Pods to pick up configuration.
 
 ## Operators
 
@@ -53,7 +55,7 @@ cert-manager is the clearest example: you create a `Certificate`, the controller
 creates a Secret with the key pair, renews it before expiry and updates
 `status.conditions`. Nothing else in the cluster manages that lifecycle.
 
-- [cert-manager lab](03-helm+operators/): install, issue a certificate, inspect
+- [cert-manager lab](04-helm+operators/): install, issue a certificate, inspect
   the generated Secret, read conditions.
 
 ## Higher-level platforms
@@ -74,10 +76,10 @@ creates a Secret with the key pair, renews it before expiry and updates
 
 ```text
 01-kubernetes-dashboard   Legacy dashboards and RBAC (reference only)
-02-helm-hello             Helm basics
-03-helm+operators         Charts, cert-manager, continuous reconciliation
-04-helm+grafana-operator  A domain-specific operator
-05-kustomize              Overlays and Argo CD
+03-helm-hello             Helm basics
+04-helm+operators         Charts, cert-manager, continuous reconciliation
+05-helm+grafana-operator  A domain-specific operator
+02-kustomize              Overlays and Argo CD
 ```
 
 ## Prerequisites

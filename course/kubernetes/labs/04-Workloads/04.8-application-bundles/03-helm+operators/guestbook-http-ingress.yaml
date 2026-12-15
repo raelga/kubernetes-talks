@@ -15,20 +15,5 @@ spec:
             path: /
             backend:
               service:
-                name: guestbook-np
                 port:
                   number: 80
----
-kind: Service
-apiVersion: v1
-metadata:
-  name: guestbook-np
-  labels:
-    app: guestbook
-spec:
-  ports:
-    - port: 80
-      targetPort: http-server
-  selector:
-    app: guestbook
-  type: NodePort

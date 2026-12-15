@@ -35,7 +35,6 @@ spec:
             path: /
             backend:
               service:
-                name: guestbook-np
                 port:
                   number: 80
     - host: ssl.eks-lab.rael.io
@@ -45,7 +44,6 @@ spec:
             path: /
             backend:
               service:
-                name: guestbook-np
                 port:
                   number: 80
   tls:

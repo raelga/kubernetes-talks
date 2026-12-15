@@ -1,0 +1,11 @@
+# Strategic merge patch. Kustomize matches the target by apiVersion, kind and
+# name, and merges these fields into the object coming from the remote URL.
+#
+# The upstream manifest ships "frontend" as a ClusterIP Service. Here we ask the
+# cloud controller for an external load balancer instead.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  type: LoadBalancer
