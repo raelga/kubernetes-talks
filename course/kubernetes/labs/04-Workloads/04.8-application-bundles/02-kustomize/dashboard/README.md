@@ -90,8 +90,11 @@ the reason this file carries a warning.
 ## Cleanup
 
 ```bash
-kubectl delete -k .
+kubectl delete -k . --ignore-not-found
 ```
 
-The Namespace comes from the remote manifest, so `delete -k` removes it
-together with everything inside.
+The Namespace comes from the remote manifest, and it is listed before the objects
+inside it. Deleting the Namespace cascades, so the later objects are already gone
+when kustomize reaches them and plain `delete -k` stops with
+`secrets "cluster-admin-dashboard-token" not found`. `--ignore-not-found` keeps
+the command going and ends with a clean exit.
