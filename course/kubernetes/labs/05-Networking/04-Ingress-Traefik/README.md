@@ -48,6 +48,14 @@ Five `200`s and a `404` for anything else.
 - `Middleware` transforms requests, here with `replacePathRegex`.
 - The controller watches these objects and reloads its configuration.
 
+## Gateway API variant
+
+Traefik also implements Gateway API. The [gateway](gateway/) example serves the
+same cats with a standard `Gateway` and `HTTPRoute` instead of `IngressRoute`.
+Use it to compare controller-specific objects with the portable API, and as a
+migration path: ingress-nginx is retired upstream, and new routing features are
+developed in Gateway API.
+
 ## Cleanup
 
 ```sh

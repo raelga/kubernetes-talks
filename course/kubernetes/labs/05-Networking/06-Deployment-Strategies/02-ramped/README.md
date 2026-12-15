@@ -1,8 +1,45 @@
 # Ramped deployment
 
-Version 2 gradually replaces version 1 with a rolling update. This example keeps all nine replicas available with `maxUnavailable: 0` and adds at most two surge replicas.
+Version 2 gradually replaces version 1 with a rolling update. This example keeps
+all nine replicas available with `maxUnavailable: 0` and adds at most two surge
+replicas.
 
 ![Kubernetes ramped deployment](grafana-ramped.png)
+
+## Why use it
+
+A rolling update replaces Pods in batches, so the Service keeps endpoints
+available throughout. It needs no second environment and no traffic switch: the
+Deployment controller and the Service do the work.
+
+The trade-off is that two versions serve traffic at the same time. Requests can
+reach v1 or v2 during the rollout, so the API and the data model must be
+compatible in both directions.
+
+## How the rollout is controlled
+
+| Field | Meaning |
+|---|---|
+| `maxSurge` | Extra Pods allowed above the desired count during the update |
+| `maxUnavailable` | Pods allowed to be unavailable, relative to the desired count |
+| `minReadySeconds` | A new Pod must stay Ready this long before it counts as available |
+| `progressDeadlineSeconds` | Time without progress before the rollout is reported as failed |
+| `terminationGracePeriodSeconds` | Time between SIGTERM and SIGKILL for old Pods |
+
+Rules that matter in practice:
+
+- Readiness probes decide when a new Pod receives traffic. Without one, traffic
+  reaches the container as soon as it starts.
+- Old Pods keep serving until new Pods are available, so `maxUnavailable: 0`
+  preserves capacity but requires room for the surge.
+- Terminating Pods still consume resources until their grace period ends. During
+  the overlap the node can need more capacity than `replicas + maxSurge`.
+- `progressDeadlineSeconds` reports a stalled rollout in the Deployment
+  conditions; it does **not** roll back automatically. An operator or CI system
+  must decide to undo.
+- `kubectl rollout pause` freezes progress, which is useful to inspect a partial
+  rollout before continuing.
+
 
 ## Deploy version 1
 
@@ -68,6 +105,28 @@ Rollback remains available through the Deployment history:
 ```sh
 kubectl rollout undo deployment/my-app
 kubectl rollout status deployment/my-app
+```
+
+Rollback is another rolling update in the opposite direction, not a time
+machine: it restores the Pod template but does not reverse migrations, messages
+or external side effects.
+
+## Observe a stalled rollout
+
+Deploy an image that cannot be pulled and watch the Deployment condition:
+
+```sh
+kubectl set image deployment/my-app my-app=raelga/k8s-deployment-strategies:does-not-exist
+kubectl rollout status deployment/my-app
+kubectl get deployment my-app -o jsonpath='{.status.conditions}'
+```
+
+The rollout stops instead of replacing healthy Pods with broken ones: old Pods
+keep serving. After `progressDeadlineSeconds`, the condition reports
+`Progressing=False` with reason `ProgressDeadlineExceeded`. Roll back to recover:
+
+```sh
+kubectl rollout undo deployment/my-app
 ```
 
 ## Cleanup

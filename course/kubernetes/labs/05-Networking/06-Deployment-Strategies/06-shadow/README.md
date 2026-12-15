@@ -6,6 +6,37 @@ isolated downstream dependencies when testing state-changing workloads.
 
 ![Kubernetes shadow deployment](grafana-shadow.png)
 
+## Why use it
+
+Shadowing lets a new version process production traffic before any user depends
+on it. You can compare outputs, latency and error rates under real load with zero
+user-visible risk, which is stronger evidence than synthetic tests.
+
+## The side-effect problem
+
+Ignoring the shadow response does **not** ignore the shadow request. Version 2
+still runs the full request path:
+
+- writes to the database are duplicated;
+- emails and notifications are sent twice;
+- payments, orders and inventory changes happen twice;
+- messages are published to queues and consumed by real workers;
+- caches and rate limits are affected by the extra load.
+
+Options, in order of preference:
+
+1. Point the shadow at isolated downstream dependencies: a separate database, a
+   sandbox queue, a stub payment provider.
+2. Make the shadow read-only: mirror only safe GET requests, or gate writes
+   behind a flag that the shadow disables.
+3. Use synthetic identifiers and a disposable environment, never production
+   credentials with write access.
+4. Accept duplicate effects only for idempotent operations with a clear owner.
+
+Never mirror traffic that mutates production data unless you can prove the
+operation is idempotent and harmless. Shadow is a testing technique, not a
+free preview.
+
 ## Prerequisites and shared Istio installation
 
 Use an EKS or Kind cluster with `kubectl`, Helm 3, and `curl`. Install Istio
@@ -115,8 +146,14 @@ Disable mirroring by restoring the primary-only route:
 kubectl apply -n shadow-istio -f virtualservice.yaml
 ```
 
-## Cleanup
+## Cleanup checklist
+
+Stop the mirroring rule **before** removing the workloads, then confirm that no
+duplicate jobs, messages or records were produced during the test. The shared
+Istio installation is cluster infrastructure: remove it only if no other
+scenario needs it.
 
 ```bash
+kubectl apply -n shadow-istio -f virtualservice.yaml
 kubectl delete namespace shadow-istio
 ```
