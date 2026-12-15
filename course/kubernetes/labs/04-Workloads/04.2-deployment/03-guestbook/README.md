@@ -73,6 +73,16 @@ docker push ${DOCKER_REGISTRY}/guestbook:v1
 kubectl apply -f k8s/
 ```
 
+Run the stack in its own namespace if the upstream guestbook from
+[application bundles](../04.8-application-bundles/) is already deployed: both use
+the label `app: guestbook`, so a Service from one lab would select Pods from the
+other.
+
+```bash
+kubectl create namespace gb-lab
+kubectl apply -n gb-lab -f k8s/
+```
+
 This deploys:
 - Guestbook frontend deployment and service
 - Redis master deployment and service  

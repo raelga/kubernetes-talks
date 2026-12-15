@@ -95,6 +95,12 @@ It creates the `frontend` service on port 80 plus the `redis-leader` and
 no extra NodePort service is needed because ingress-nginx reaches ClusterIP
 services inside the cluster.
 
+The follower image is x86-64 only. On an arm64 laptop those two Pods crash under
+emulation; the frontend still serves traffic because it only writes to the
+leader. Apply the arm64 patch described in the
+[Kustomize guestbook lab](../02-kustomize/guestbook/README.md#apple-silicon-note)
+if you need working followers on Apple Silicon.
+
 ```sh
 kubectl apply -f guestbook-http-ingress.yaml
 ```
