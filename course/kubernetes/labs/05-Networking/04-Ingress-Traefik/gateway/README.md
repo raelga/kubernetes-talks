@@ -32,11 +32,17 @@ helm upgrade --install traefik traefik/traefik \
   --namespace traefik --create-namespace \
   --set providers.kubernetesGateway.enabled=true \
   --set gateway.enabled=false \
+  --set ports.web.port=80 \
   --wait
 kubectl get gatewayclass
 ```
 
 `gatewayclass/traefik` should be accepted.
+
+`ports.web.port=80` maps a Traefik entry point to port 80, which is what the
+Gateway listener requests. Without it the listener is rejected with
+`no matching entryPoint for port 80`. If you prefer the chart default, change the
+listener to port 8000 instead.
 
 ## Deploy the application, Gateway and route
 
@@ -88,6 +94,8 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/blanca
 - CRDs not installed: the API rejects `Gateway` and `HTTPRoute` as unknown kinds.
 - `gatewayClassName` mismatch: the Gateway is not accepted and routes never
   attach.
+- Listener port without a matching entry point: `Gateway` reports
+  `ListenersNotValid` with `no matching entryPoint for port 80`.
 - `parentRefs` name or namespace wrong: the HTTPRoute is not attached to the
   Gateway.
 - `allowedRoutes` restricted to another namespace: a route in this namespace is
