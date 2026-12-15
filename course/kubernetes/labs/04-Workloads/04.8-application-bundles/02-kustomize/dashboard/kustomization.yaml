@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Upstream all-in-one manifest for the Kubernetes Dashboard: Namespace,
+# ServiceAccounts, Secrets, RBAC, the dashboard Deployment and its Service.
+# Kustomize downloads it on every build, so the lab starts from maintained YAML
+# instead of a local copy that drifts. v2.7.0 is the latest release.
+resources:
+  - https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml
+  - cluster-admin-dashboard-rbac.yaml
+
+# JSON 6902 patch with an explicit target, like the Argo CD overlays. The target
+# selects the object by namespace, kind and name, so there is no ambiguity about
+# which Service is edited and no need to repeat its labels.
+patches:
+  - target:
+      kind: Service
+      name: kubernetes-dashboard
+      namespace: kubernetes-dashboard
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: LoadBalancer
