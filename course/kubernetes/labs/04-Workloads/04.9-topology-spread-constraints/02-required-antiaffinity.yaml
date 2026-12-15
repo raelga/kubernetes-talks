@@ -1,0 +1,36 @@
+# Scenario B: strict pod anti-affinity.
+# No two replicas may share a node. With nine replicas and three eligible
+# workers, only three Pods schedule and six stay Pending: the maximum number of
+# replicas equals the number of topology domains.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: strict-spread
+spec:
+  replicas: 9
+  selector:
+    matchLabels:
+      app: strict-spread
+  template:
+    metadata:
+      labels:
+        app: strict-spread
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: strict-spread
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: app
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do sleep 3600; done"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi

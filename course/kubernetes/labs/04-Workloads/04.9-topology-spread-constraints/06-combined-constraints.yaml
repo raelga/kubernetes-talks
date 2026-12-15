@@ -1,0 +1,59 @@
+# Optional advanced example: two constraints at once.
+#
+# - The zone constraint keeps the service available if a zone fails.
+# - The hostname constraint limits how many replicas share a node.
+# - minDomains: 2 makes the zone constraint stricter while the cluster has fewer
+#   than two eligible zones: the scheduler treats the missing domains as empty,
+#   so Pods stay Pending instead of everything landing in one zone.
+# - nodeAffinityPolicy and nodeTaintsPolicy control whether nodes excluded by
+#   node affinity or taints count as eligible domains. Honor excludes them.
+# - matchLabelKeys isolates each rollout: Pods from the old and new ReplicaSet do
+#   not count against each other.
+#
+# Version notes: matchLabelKeys is stable in Kubernetes 1.33. minDomains,
+# nodeAffinityPolicy and nodeTaintsPolicy require a recent cluster; check with
+#   kubectl explain deployment.spec.template.spec.topologySpreadConstraints
+# and skip this file if any field is rejected.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: advanced-spread
+spec:
+  replicas: 9
+  selector:
+    matchLabels:
+      app: advanced-spread
+  template:
+    metadata:
+      labels:
+        app: advanced-spread
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          nodeAffinityPolicy: Honor
+          nodeTaintsPolicy: Honor
+          matchLabelKeys:
+            - pod-template-hash
+          labelSelector:
+            matchLabels:
+              app: advanced-spread
+        - maxSkew: 2
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: advanced-spread
+      containers:
+        - name: app
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do sleep 3600; done"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
