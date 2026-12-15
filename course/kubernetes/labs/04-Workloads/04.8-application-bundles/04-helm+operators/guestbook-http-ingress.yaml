@@ -15,5 +15,6 @@ spec:
             path: /
             backend:
               service:
+                name: frontend
                 port:
                   number: 80

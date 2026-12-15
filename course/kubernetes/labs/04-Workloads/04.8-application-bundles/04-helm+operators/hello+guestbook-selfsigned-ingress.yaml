@@ -2,14 +2,22 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-production
-    acme.cert-manager.io/http01-edit-in-place: "true"
-    ingress.kubernetes.io/ssl-redirect: "false"
+    cert-manager.io/cluster-issuer: rael-ca
   name: guestbook
   namespace: default
 spec:
   ingressClassName: nginx
   rules:
+    - host: hello.eks-lab.rael.io
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: hello
+                port:
+                  number: 8080
     - host: plain.eks-lab.rael.io
       http:
         paths:
@@ -17,6 +25,7 @@ spec:
             path: /
             backend:
               service:
+                name: frontend
                 port:
                   number: 80
     - host: ssl.eks-lab.rael.io
@@ -26,6 +35,7 @@ spec:
             path: /
             backend:
               service:
+                name: frontend
                 port:
                   number: 80
   tls:

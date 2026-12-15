@@ -79,6 +79,22 @@ it as a maintained component.
 
 ## Guestbook
 
+The upstream all-in-one manifest keeps the images and service names correct, so
+deploy it from the Kubernetes examples repository instead of copying it here:
+
+```sh
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/examples/refs/heads/master/web/guestbook/all-in-one/guestbook-all-in-one.yaml
+kubectl rollout status deployment/redis-leader
+kubectl rollout status deployment/redis-follower
+kubectl rollout status deployment/frontend
+kubectl get service frontend redis-leader redis-follower
+```
+
+It creates the `frontend` service on port 80 plus the `redis-leader` and
+`redis-follower` backends. The ingress examples route to `frontend` directly;
+no extra NodePort service is needed because ingress-nginx reaches ClusterIP
+services inside the cluster.
+
 ```sh
 kubectl apply -f guestbook-http-ingress.yaml
 ```
