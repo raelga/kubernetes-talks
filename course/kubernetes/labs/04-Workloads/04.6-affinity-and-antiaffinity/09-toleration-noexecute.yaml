@@ -1,0 +1,53 @@
+# NoExecute evicts running Pods that do not tolerate the taint. tolerationSeconds
+# keeps a tolerated Pod for a limited time after the taint appears, then evicts
+# it: useful for draining or graceful hand-off.
+#
+#   kubectl taint node WORKER_NODE area=vip:NoExecute
+#
+# Pods WITHOUT a toleration are evicted almost immediately. Pods with this
+# toleration survive 30 seconds and are then evicted.
+#
+# Eviction does not mean Pending: the controller recreates the Pod and the
+# scheduler places it on any eligible node. It only stays Pending when no
+# suitable node has capacity. To make that predictable, keep the nodeSelector
+# pointing at the tainted node (see 10-dedicated-pool.yaml) instead of leaving
+# the replacement free to run anywhere.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: toleration-noexecute
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: toleration-noexecute
+  template:
+    metadata:
+      labels:
+        app: toleration-noexecute
+    spec:
+      tolerations:
+        - key: area
+          operator: Equal
+          value: vip
+          effect: NoExecute
+          tolerationSeconds: 30
+      containers:
+        - name: hostname
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
+          env:
+            - name: APP_NAME
+              value: toleration-noexecute
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

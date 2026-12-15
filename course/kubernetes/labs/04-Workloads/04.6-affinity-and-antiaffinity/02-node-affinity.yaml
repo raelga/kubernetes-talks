@@ -1,16 +1,15 @@
 # requiredDuringSchedulingIgnoredDuringExecution is the node-affinity version of a
 # hard rule. matchExpressions supports In, NotIn, Exists, DoesNotExist, Gt and Lt.
+#
 # The Pod is scheduled only on nodes labelled workload=affinity; otherwise it
 # stays Pending. "IgnoredDuringExecution" means the rule is not re-evaluated if
-# the label changes after scheduling.
+# the label changes after scheduling: running Pods stay where they are.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: hostname-node-affinity
 spec:
   replicas: 2
-  strategy:
-    type: RollingUpdate
   selector:
     matchLabels:
       app: hostname-node-affinity
@@ -30,25 +29,20 @@ spec:
                       - affinity
       containers:
         - name: hostname
-          image: ubuntu:trusty
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
           env:
             - name: APP_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.labels['app']
-          command:
-            - /bin/sh
-          args:
-            - -c
-            - >-
-              while [ true ]; do
-              echo "${APP_NAME} app deployment running on $(hostname)" ;
-              sleep 10 ;
-              done
+              value: hostname-node-affinity
           resources:
             requests:
               cpu: 10m
-              memory: 32M
+              memory: 32Mi
             limits:
-              cpu: 10m
-              memory: 32M
+              memory: 64Mi

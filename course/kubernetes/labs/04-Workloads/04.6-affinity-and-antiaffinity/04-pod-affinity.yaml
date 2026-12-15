@@ -1,15 +1,17 @@
 # podAffinity attracts Pods to nodes that already run Pods matching
 # labelSelector. This is a soft (preferred) rule with weight 100, so the three
 # replicas tend to land together on the same node when capacity allows.
+#
 # topologyKey defines the scope: kubernetes.io/hostname means "same node".
+# A second Pod is scheduled next to the first one, then the third next to any of
+# them. With no matching Pod yet, every node scores the same and the first Pod
+# lands wherever the scheduler decides.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: hostname-affinity
 spec:
   replicas: 3
-  strategy:
-    type: RollingUpdate
   selector:
     matchLabels:
       app: hostname-affinity
@@ -18,30 +20,6 @@ spec:
       labels:
         app: hostname-affinity
     spec:
-      containers:
-        - name: hostname
-          image: ubuntu:trusty
-          env:
-            - name: APP_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.labels['app']
-          command:
-            - /bin/sh
-          args:
-            - -c
-            - >-
-              while [ true ]; do
-              echo "${APP_NAME} app deployment running on $(hostname)" ;
-              sleep 10 ;
-              done
-          resources:
-            requests:
-              cpu: 10m
-              memory: 32M
-            limits:
-              cpu: 10m
-              memory: 32M
       affinity:
         podAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -50,4 +28,23 @@ spec:
                 labelSelector:
                   matchLabels:
                     app: hostname-affinity
-                topologyKey: "kubernetes.io/hostname"
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: hostname
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "${APP_NAME} running on $(hostname)"
+                sleep 10
+              done
+          env:
+            - name: APP_NAME
+              value: hostname-affinity
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
