@@ -21,7 +21,7 @@ replicas:
 # application, this is where you pin the tag or digest that production runs.
 images:
   - name: raelga/cats
-    newTag: blanca
+    newTag: liam
 
 configMapGenerator:
   - name: cats-config
