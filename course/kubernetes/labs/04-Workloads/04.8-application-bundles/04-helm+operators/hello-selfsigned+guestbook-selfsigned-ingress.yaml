@@ -8,6 +8,26 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
+    - host: hello.eks-lab.rael.io
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: hello
+                port:
+                  number: 8080
+    - host: hello-ssl.eks-lab.rael.io
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: hello
+                port:
+                  number: 8080
     - host: plain.eks-lab.rael.io
       http:
         paths:
@@ -15,6 +35,7 @@ spec:
             path: /
             backend:
               service:
+                name: frontend
                 port:
                   number: 80
     - host: ssl.eks-lab.rael.io
@@ -24,9 +45,13 @@ spec:
             path: /
             backend:
               service:
+                name: frontend
                 port:
                   number: 80
   tls:
     - hosts:
         - ssl.eks-lab.rael.io
       secretName: ssl.eks-lab.rael.io-cert
+    - hosts:
+        - hello-ssl.eks-lab.rael.io
+      secretName: hello-ssl.eks-lab.rael.io-cert

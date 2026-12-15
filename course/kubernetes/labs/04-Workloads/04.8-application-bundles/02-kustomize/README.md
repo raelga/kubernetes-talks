@@ -1,12 +1,33 @@
 # Kustomize
 
-Two examples:
+Kustomize composes plain YAML: it takes existing manifests, layers patches on
+top and renders a single output. There are no templates and no placeholders to
+learn, so what you review is close to what the cluster receives.
+
+Three examples, in this order:
 
 - [environments](environments/README.md): one application with `base` and
   `dev`, `stage` and `prod` overlays. Start here to see how Kustomize reuses a
   base and changes replicas, resources and configuration per environment.
+- [guestbook](guestbook/README.md): patch a manifest hosted on the internet.
+  Kustomize fetches the upstream guestbook and turns its `frontend` Service into
+  a LoadBalancer, without copying the file into the repository.
 - [Argo CD](argocd/): overlays that install Argo CD and expose it with a
   LoadBalancer service or with NGINX Ingress.
+
+## Remote resources
+
+`resources` accepts a URL, not just a local path:
+
+```yaml
+resources:
+  - https://raw.githubusercontent.com/kubernetes/examples/refs/heads/master/web/guestbook/all-in-one/guestbook-all-in-one.yaml
+```
+
+The file is downloaded on every build, so `kubectl kustomize .` shows exactly
+what will be applied. This is useful to adopt upstream YAML with a small local
+delta, and risky when the remote file changes without notice: pin a commit or
+tag instead of a branch when the result must be reproducible.
 
 ## Argo CD with Kustomize
 
