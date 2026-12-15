@@ -156,6 +156,76 @@ YAML nesting in a file. When a key contains a dot, `--set` requires escaping
 (`--set 'annotations.service\.beta\.kubernetes\.io/aws-load-balancer-type=nlb'`),
 which is another reason to prefer a file.
 
+## When the resources already exist
+
+If the objects were created outside Helm (a `kubectl apply`, an earlier manual
+lab, or another release), `helm install` refuses to continue:
+
+```text
+Error: INSTALLATION FAILED: unable to continue with install: Service "hello" in
+namespace "hello-local" exists and cannot be imported into the current release:
+invalid ownership metadata; annotation validation error: missing key
+"meta.helm.sh/release-name": must be set to "hello"
+```
+
+Helm keeps three annotations and one label on every object it owns
+(`meta.helm.sh/release-name`, `meta.helm.sh/release-namespace`,
+`meta.helm.sh/release`, and `app.kubernetes.io/managed-by: Helm`). Without them
+it cannot tell whether another release is already managing that object, and two
+releases fighting over one Deployment is how a cluster ends up with deleted
+resources nobody asked about.
+
+### Adopt the existing objects
+
+`--take-ownership` skips that check and adds the ownership metadata to the
+resources it finds. It works with the normal client-side apply, so it does not
+need server-side apply:
+
+```sh
+helm upgrade --install hello hello/ \
+  --namespace hello-local --create-namespace \
+  -f values-dev.yaml --take-ownership --wait
+```
+
+Once adopted, the objects belong to the release: `helm uninstall` deletes them.
+Add the `helm.sh/resource-policy: keep` annotation to an object you want Helm to
+leave alone.
+
+### Why `--force-conflicts` is not the answer
+
+`--force-conflicts` only applies to **server-side apply** and deals with field
+ownership conflicts inside the API server, not with Helm's release annotations:
+
+```text
+--force-conflicts   if set server-side apply will force changes against conflicts
+```
+
+If server-side apply is not available in your cluster, or you simply do not want
+to use it, `--force-conflicts` does nothing useful. `--take-ownership` is the
+flag for this error. You can also be explicit about the apply mode:
+
+```sh
+helm upgrade --install hello hello/ -n hello-local \
+  -f values-dev.yaml --server-side=false --take-ownership --wait
+```
+
+### The option that hides fewer problems
+
+Delete the unmanaged objects and let Helm create them from scratch:
+
+```sh
+kubectl delete -n hello-local \
+  service/hello deployment/hello pod/hello-test-connection --ignore-not-found
+helm upgrade --install hello hello/ -n hello-local \
+  -f values-dev.yaml --wait
+```
+
+For a lab this is usually better: you see exactly what Helm creates, and you do
+not inherit objects whose history you do not know. Adoption is the right tool
+when the resource is expensive to recreate, such as a PersistentVolumeClaim with
+data, or when the objects were created by another tool you are migrating away
+from.
+
 ## Install directly from the repository
 
 On EKS, expose the chart through an AWS load balancer:
