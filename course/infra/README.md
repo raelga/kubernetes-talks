@@ -15,6 +15,12 @@ EC2 basics separates `infra/` from its static `app/`. The WordPress progression 
 
 The state bucket lab creates a shared S3 backend with versioning and deletion protection. WordPress stages specify whether they use local state or this backend; follow each stage's instructions. Credentials come from AWS configuration.
 
+## Slides and instructor walkthrough
+
+The class deck lives in Google Slides: <https://go.rael.dev/k8s-course>. The Terraform first lab keeps an instructor
+walkthrough in [terraform-first-lab-walkthrough.md](terraform-first-lab-walkthrough.md), which leads into the
+[AWS Terraform state backend](labs/aws/00-terraform-state/README.md) lab.
+
 For a different AWS region, follow the variables and backend initialization instructions in the relevant stage.
 
 EC2 basics serves HTTP and starts SSH public before restricting it to your IP. The WordPress stages also use HTTP for the exercises: restrict access where instructed and use disposable data only.

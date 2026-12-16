@@ -1,1 +1,7 @@
 ws
+
+# Terraform state and generated lab certificates
+*.tfstate
+*.tfstate.backup
+.terraform/
+*.pem
