@@ -7,6 +7,9 @@
 
 replicaCount: 3
 
+image:
+  tag: v0.1.0
+
 service:
   # On EKS, GKE or AKS the cloud controller creates a real external load
   # balancer. On Kind the Service stays <pending>, which is expected.

@@ -98,7 +98,10 @@ them in a shared cluster:
 
 - `cert-manager` is pinned to `v1.21.3`. Older releases, including the `v1.12`
   used historically, do not support current Kubernetes versions.
-- `grafana-operator` is pinned to the chart `v5.26.0`.
+- `grafana-operator` is pinned to chart `5.26.0` from the Grafana Helm
+  repository. The chart version has no `v` prefix; the operator image is
+  `v5.26.0`. The old `ghcr.io/grafana-operator/helm-charts` registry stopped
+  publishing after `v5.5.2`, so that URL fails with `not found`.
 - The `cloudecho/hello` chart is pinned to `0.1.2` and kept as a historical,
   minimal example of a third-party chart.
 - `ingress-nginx` is **retired upstream** (March 2026): there will be no more

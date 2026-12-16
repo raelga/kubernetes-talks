@@ -20,7 +20,7 @@ spec:
       type: ClusterIP
       ports:
         - name: grafana-http
-          port: 80
+          port: 8080
           protocol: TCP
           targetPort: grafana-http
 ---
