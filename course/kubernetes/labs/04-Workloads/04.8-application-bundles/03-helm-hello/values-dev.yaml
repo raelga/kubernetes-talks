@@ -8,6 +8,9 @@
 # One replica is enough to develop against and keeps a laptop cluster light.
 replicaCount: 1
 
+image:
+  tag: latest
+
 # ClusterIP works on Kind. A LoadBalancer would stay <pending> there because only
 # a cloud provider can provision the external address.
 service:
