@@ -4,7 +4,6 @@
   - [Start up an instance](#start-up-an-instance)
   - [Before starting](#before-starting)
     - [Tunneling to the remote host ports](#tunneling-to-the-remote-host-ports)
-    - [Short url usage](#short-url-usage)
   - [First component: `etcd`](#first-component-etcd)
     - [`etcd` setup](#etcd-setup)
     - [Launch `etcd`](#launch-etcd)
@@ -60,36 +59,30 @@
 
 You can run a local VM or use a cloud server. For this example, we'll be deploying an EC2 instance in AWS using terraform.
 
-Setup your terraform AWS credentials and run `tf init`
+Setup your terraform AWS credentials and run `terraform init`. If they live in a named profile, export it first (`export AWS_PROFILE=<profile>`); the provider block has no profile pinned.
 
 - Command in the `instance` terminal
 
 ```bash
-tf init
+terraform init
 ```
 
 - Expected output:
 
 ```bash
-Initializing modules...
-- ec2 in terraform/modules/aws/ec2/spot-instance
-- vpc in terraform/modules/aws/vpc/vpc
-
 Initializing the backend...
 
+Initializing modules...
+- ec2 in terraform/modules/aws/ec2/instance
+- vpc in terraform/modules/aws/vpc/vpc
+
 Initializing provider plugins...
-- Checking for available provider plugins...
-- Downloading plugin for provider "aws" (hashicorp/aws) 2.29.0...
+- Finding latest version of hashicorp/aws...
+- Installing hashicorp/aws v6.75.0...
+- Installed hashicorp/aws v6.75.0 (signed by HashiCorp)
 
-The following providers do not have any version constraints in configuration,
-so the latest version was installed.
-
-To prevent automatic upgrades to new major versions that may contain breaking
-changes, it is recommended to add version = "..." constraints to the
-corresponding provider blocks in configuration, with the constraint strings
-suggested below.
-
-* provider.aws: version = "~> 2.29"
+Terraform has created a lock file .terraform.lock.hcl to record the provider
+selections it made above.
 
 Terraform has been successfully initialized!
 
@@ -102,34 +95,45 @@ rerun this command to reinitialize your working directory. If you forget, other
 commands will detect it and remind you to do so if necessary.
 ```
 
-Then run `tf apply`:
+Then run `terraform apply`:
 
 - Command:
 
 ```bash
-tf apply -auto-approve
+terraform apply -auto-approve
 ```
 
 - Expected output:
 
 ```bash
-Acquiring state lock. This may take a few moments...
-data.terraform_remote_state.aws_network: Refreshing state...
-module.ec2.data.aws_ami.ubuntu: Refreshing state...
+module.vpc.aws_vpc.main: Creating...
+module.vpc.aws_vpc.main: Creation complete after 1s [id=vpc-05af2fc958daa7b17]
+module.vpc.aws_internet_gateway.main: Creating...
+module.vpc.aws_subnet.az1: Creating...
+module.vpc.aws_subnet.az2: Creating...
+module.vpc.aws_subnet.az3: Creating...
+module.vpc.aws_default_security_group.default: Creating...
 module.ec2.aws_security_group.instance-sg: Creating...
-module.ec2.aws_security_group.instance-sg: Creation complete after 3s [id=sg-02121de689503fe4d]
-module.ec2.aws_spot_instance_request.instance: Creating...
-module.ec2.aws_spot_instance_request.instance: Still creating... [10s elapsed]
-module.ec2.aws_spot_instance_request.instance: Still creating... [20s elapsed]
-module.ec2.aws_spot_instance_request.instance: Still creating... [30s elapsed]
-module.ec2.aws_spot_instance_request.instance: Creation complete after 37s [id=sir-thei5tin]
+module.vpc.aws_internet_gateway.main: Creation complete after 0s [id=igw-08dda098cc2c77bac]
+module.vpc.aws_default_route_table.main: Creating...
+module.vpc.aws_default_route_table.main: Creation complete after 2s [id=rtb-00a2fd548919cac7f]
+module.vpc.aws_default_security_group.default: Creation complete after 2s [id=sg-0b0a6b22754f2de36]
+module.ec2.aws_security_group.instance-sg: Creation complete after 3s [id=sg-04c3c61de596f8316]
+module.vpc.aws_subnet.az2: Still creating... [00m10s elapsed]
+module.vpc.aws_subnet.az1: Still creating... [00m10s elapsed]
+module.vpc.aws_subnet.az3: Still creating... [00m10s elapsed]
+module.vpc.aws_subnet.az2: Creation complete after 10s [id=subnet-0b3456a7bd6410a28]
+module.vpc.aws_subnet.az3: Creation complete after 11s [id=subnet-07cb136c9c25e5efa]
+module.vpc.aws_subnet.az1: Creation complete after 11s [id=subnet-0c040ecbaa55f5157]
+module.ec2.aws_instance.instance: Creating...
+module.ec2.aws_instance.instance: Still creating... [00m10s elapsed]
+module.ec2.aws_instance.instance: Creation complete after 13s [id=i-0ee62c6b36468fe9c]
 
-Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
-Releasing state lock. This may take a few moments...
+Apply complete! Resources: 9 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-public_ip = 34.254.155.10
+public_ip = "108.130.163.77"
 ```
 
 SSH into the instance.
@@ -137,14 +141,14 @@ SSH into the instance.
 - Command in the `instance` terminal
 
 ```bash
-ssh $(tf output -raw public_ip)
+ssh $(terraform output -raw public_ip)
 ```
 
 - Expected output:
 
 ```bash
 
-Welcome to Ubuntu 18.04.6 LTS (GNU/Linux 5.4.0-1057-aws x86_64)
+Welcome to Ubuntu 20.04.6 LTS (GNU/Linux 5.15.0-1084-aws x86_64)
 
  * Documentation:  https://help.ubuntu.com
  * Management:     https://landscape.canonical.com
@@ -177,48 +181,6 @@ If your are using a remote server and want to access to the services from your l
 For the `kube-apiserver`, use `ssh -L 8080:localhost:8080 34.254.155.10`.
 For the `etcd` server, use `ssh -L 2379:localhost:2379 34.254.155.10`.
 
-### Short url usage
-
-To be easy to remember, we will use a shortlinks under the `go.rael.dev` domain.
-
-For example, `go.rael.dev/etcd-v35` points to the GitHub etcd-3.3013 tarball at `https://github.com/etcd-io/etcd/releases/download/v3.5.0/etcd-v3.5.0-linux-amd64.tar.gz`.
-
-Feel free to *resolve* the links by using `curl -I`
-
-- Command in the `instance` terminal
-
-```bash
-curl -I go.rael.dev/etcd-v35
-```
-
-- Expected output
-
-```
-HTTP/1.1 302 Found
-Server: nginx
-Date: Mon, 18 Oct 2021 14:03:36 GMT
-Content-Type: text/html; charset=utf-8
-Content-Length: 174
-Cache-Control: private, max-age=90
-Location: https://github.com/etcd-io/etcd/releases/download/v3.5.0/etcd-v3.5.0-linux-amd64.tar.gz
-Strict-Transport-Security: max-age=1209600
-Via: 1.1 google
-```
-
-Or
-
-- Command in the `instance` terminal
-
-```bash
-curl -o /dev/null -I -s go.rael.dev/etcd-v35 -w '%{redirect_url}'
-```
-
-- Expected output
-
-```bash
-https://github.com/etcd-io/etcd/releases/download/v3.5.0/etcd-v3.5.0-linux-amd64.tar.gz
-```
-
 ## First component: `etcd`
 
 > ## **Open a new terminal named `etcd`**
@@ -231,7 +193,7 @@ This will be our `etcd` terminal.
 - Command in the `etcd` terminal
 
 ```bash
-ssh -L 2379:localhost:2379 $(tf output -raw public_ip)
+ssh -L 2379:localhost:2379 $(terraform output -raw public_ip)
 ```
 
 Download the a stable version of etcd v3, for this demo, v3.5.0.
@@ -239,7 +201,7 @@ Download the a stable version of etcd v3, for this demo, v3.5.0.
 - Command in the `etcd` terminal
 
 ```bash
-curl -sqL go.rael.dev/etcd-v35 | tar -zxvf -
+curl -sqL https://github.com/etcd-io/etcd/releases/download/v3.5.0/etcd-v3.5.0-linux-amd64.tar.gz | tar -zxvf -
 ```
 
 - Expected output
@@ -438,7 +400,7 @@ Then download the kubernetes binaries.
 - Command in the `instance` terminal
 
 ```bash
-curl -sqL go.rael.dev/k8s1-16-0rc2 | tar -zvxf -
+curl -sqL https://dl.k8s.io/v1.16.0-rc.2/kubernetes-server-linux-amd64.tar.gz | tar -zvxf -
 ```
 
 - Expected output
@@ -497,7 +459,7 @@ This will be our `api` terminal.
 - Command in the `api` terminal
 
 ```bash
-ssh -L 8080:localhost:8080 $(tf output -raw public_ip)
+ssh -L 8080:localhost:8080 $(terraform output -raw public_ip)
 ```
 
 ### Start the `kube-apiserver`
@@ -640,7 +602,7 @@ For demo purposes, we will write the `json` inline, but you can check the unfurl
 ```bash
 curl -sq -v -X POST \
   -H "Content-Type: application/json" \
-  -d '{ "apiVersion": "v1", "kind": "ConfigMap", "metadata": { "name": "hello-cm" }, "data": { "GREETINGS": "Hello folks" } }' \
+  -d '{ "apiVersion": "v1", "kind": "ConfigMap", "metadata": { "name": "hello-cm" }, "data": { "GREETING": "Hello folks" } }' \
    http://localhost:8080/api/v1/namespaces/default/configmaps
 ```
 
@@ -753,6 +715,21 @@ etcdctl get /registry/configmaps/default/hello-cm -w fields
 
 ## Setup `kubectl`
 
+Use a dedicated kubeconfig so the scratch cluster does not become the current
+context of your own `~/.kube/config`:
+
+```bash
+export KUBECONFIG=~/.kube/scratch-config
+```
+
+Run that export in the workstation terminals that use `kubectl` against the
+tunnel: `local` and `watcher`. Do not export it on the EC2 instance: the
+`kubelet` section below writes `~/.kube/config` on purpose, because that is the
+file the `kubelet` is started with.
+Newer `kubectl` clients handle the read, `apply` and `diff` commands used in this
+lab; install the `v1.16` client from the release tarball if you want the exact
+output formatting shown below.
+
 ### Define a the  `localhost:8080` cluster
 
 - Command in the `local`
@@ -859,6 +836,8 @@ GREETING:
 Hello folks
 Events:  <none>
 ```
+
+Newer `kubectl` clients also print an empty `BinaryData` section between `Data` and `Events`.
 
 > ## **Open a new terminal named `watcher`**
 
@@ -1303,7 +1282,7 @@ kubectl get ReplicaSets
 But at this point, there should'nt be any ReplicaSet created.
 
 ```
-No resources found.
+No resources found
 ```
 
 ### Check `all` the cluster resources
@@ -1350,7 +1329,7 @@ SSH into the instance.
 - Command in the `controller` terminal
 
 ```bash
-ssh $(tf output -raw public_ip)
+ssh $(terraform output -raw public_ip)
 ```
 
 Before starting the `kube-controller-manager`, some certificates are required.
@@ -1625,7 +1604,7 @@ SSH into the instance.
 - Command in the `scheduler` terminal
 
 ```bash
-ssh $(tf output -raw public_ip)
+ssh $(terraform output -raw public_ip)
 ```
 
 - Command in the `scheduler` terminal
@@ -1742,7 +1721,7 @@ kubectl get nodes
 There are no nodes, so the output should be an empty set. We need a node.
 
 ```
-No resources found.
+No resources found
 ```
 
 ---
@@ -1762,7 +1741,7 @@ SSH into the instance.
 - Command in the `kubelet` terminal
 
 ```bash
-ssh $(tf output -raw public_ip)
+ssh $(terraform output -raw public_ip)
 ```
 
 ### Create a .kube/config file for kubelet
@@ -1804,13 +1783,13 @@ apiVersion: v1
 clusters:
 - cluster:
     server: localhost:8080
-  name: localhost
+  name: local
 contexts:
 - context:
-    cluster: localhost
+    cluster: local
     user: ""
-  name: localhost
-current-context: localhost
+  name: local
+current-context: local
 kind: Config
 preferences: {}
 users: []
@@ -1875,8 +1854,8 @@ I0915 01:00:19.248378   21702 reconciler.go:207] operationExecutor.VerifyControl
 - Expected output from the nodes watch `kubectl get nodes -o wide -w`
 
 ```
-ip-10-0-1-135   NotReady   <none>   0s    v1.16.0-rc.2   10.0.1.135   <none>   Ubuntu 18.04.3 LTS   4.15.0-1048-aws   docker://18.9.9
-ip-10-0-1-135   Ready      <none>   1s    v1.16.0-rc.2   10.0.1.135   <none>   Ubuntu 18.04.3 LTS   4.15.0-1048-aws   docker://18.9.9
+ip-10-0-1-216   NotReady   <none>   0s    v1.16.0-rc.2   10.0.1.216   <none>   Ubuntu 20.04.6 LTS   5.15.0-1084-aws   docker://24.0.9
+ip-10-0-1-216   Ready      <none>   1s    v1.16.0-rc.2   10.0.1.216   <none>   Ubuntu 20.04.6 LTS   5.15.0-1084-aws   docker://24.0.9
 ```
 
 - Expected ouput in the pods watch `kubectl get pods -o wide -w`
@@ -1950,9 +1929,9 @@ service/hello created
 kubectl get svc
 ```
 ```
-NAME         TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
-hello        ClusterIP   10.0.0.170   <none>        80/TCP    5s
-kubernetes   ClusterIP   10.0.0.1     <none>        443/TCP   116m
+NAME         TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)        AGE
+hello        NodePort    10.0.0.154   <none>        80:30349/TCP   5s
+kubernetes   ClusterIP   10.0.0.1     <none>        443/TCP        116m
 ```
 
 - Command in the `local` terminal
@@ -1970,11 +1949,12 @@ Labels:            <none>
 Annotations:       kubectl.kubernetes.io/last-applied-configuration:
                      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"hello","namespace":"default"},"spec":{"ports":[{"port":80,"target...
 Selector:          app=hello
-Type:              ClusterIP
-IP:                10.0.0.170
+Type:              NodePort
+IP:                10.0.0.154
 Port:              <unset>  80/TCP
 TargetPort:        80/TCP
-Endpoints:         <none>
+NodePort:          <unset>  30349/TCP
+Endpoints:         172.17.0.2:80,172.17.0.3:80,172.17.0.4:80
 Session Affinity:  None
 Events:            <none>
 ```
@@ -2010,13 +1990,13 @@ SSH into the instance.
 - Command in the `kube-proxy` terminal to connect to the instance
 
 ```bash
-ssh $(tf output -raw public_ip)
+ssh $(terraform output -raw public_ip)
 ```
 
 - Command in the `instance` terminal
 
 ```bash
-iptables -L -t nat
+sudo iptables -L -t nat
 ```
 
 - Command in- Expected output
@@ -2104,7 +2084,7 @@ curl --connect-timeout 5 $(kubectl get svc hello -o=jsonpath='{.spec.clusterIP}'
 - Command in the `instance` terminal
 
 ```bash
-iptables -L -t nat
+sudo iptables -L -t nat
 ```
 - Expected output
 
@@ -2188,7 +2168,7 @@ KUBE-SEP-TU6S3TYJDJNFJ67V  all  --  anywhere             anywhere   `
 - Command in the `local` terminal to get service external endpoint
 
 ```bash
-export HELLO_URL="http://$(tf output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
+export HELLO_URL="http://$(terraform output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
 ```
 
 ---
@@ -2216,7 +2196,7 @@ kubectl apply -f hello-manifests/hello-dep-fixed.yml
 - Command in the `local` terminal
 
 ```
-export HELLO_URL="http://$(tf output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
+export HELLO_URL="http://$(terraform output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
 ```
 
 ---
@@ -2232,26 +2212,22 @@ export HELLO_URL="http://$(tf output -raw public_ip):$(kubectl get svc hello -o=
 - Command in the `local` terminal
 
 ```bash
-tf destroy
+terraform destroy
 ```
 
 - Expected output
 
 ```
-Acquiring state lock. This may take a few moments...
-data.terraform_remote_state.aws_network: Refreshing state...
-module.ec2.data.aws_ami.ubuntu: Refreshing state...
-module.ec2.aws_security_group.instance-sg: Refreshing state... [id=sg-00e57f209d72da0e1]
-module.ec2.aws_spot_instance_request.instance: Refreshing state... [id=sir-25jg459p]
-module.ec2.aws_spot_instance_request.instance: Destroying... [id=sir-25jg459p]
-module.ec2.aws_spot_instance_request.instance: Still destroying... [id=sir-25jg459p, 10s elapsed]
-module.ec2.aws_spot_instance_request.instance: Still destroying... [id=sir-25jg459p, 20s elapsed]
-module.ec2.aws_spot_instance_request.instance: Still destroying... [id=sir-25jg459p, 30s elapsed]
-module.ec2.aws_spot_instance_request.instance: Destruction complete after 30s
-module.ec2.aws_security_group.instance-sg: Destroying... [id=sg-00e57f209d72da0e1]
-module.ec2.aws_security_group.instance-sg: Still destroying... [id=sg-00e57f209d72da0e1, 10s elapsed]
-module.ec2.aws_security_group.instance-sg: Destruction complete after 11s
+module.vpc.aws_internet_gateway.main: Still destroying... [id=igw-08dda098cc2c77bac, 00m20s elapsed]
+module.vpc.aws_internet_gateway.main: Destruction complete after 28s
+module.ec2.aws_instance.instance: Still destroying... [id=i-0ee62c6b36468fe9c, 00m30s elapsed]
+module.ec2.aws_instance.instance: Destruction complete after 31s
+module.vpc.aws_subnet.az1: Destroying... [id=subnet-0c040ecbaa55f5157]
+module.ec2.aws_security_group.instance-sg: Destroying... [id=sg-04c3c61de596f8316]
+module.vpc.aws_subnet.az1: Destruction complete after 1s
+module.ec2.aws_security_group.instance-sg: Destruction complete after 1s
+module.vpc.aws_vpc.main: Destroying... [id=vpc-05af2fc958daa7b17]
+module.vpc.aws_vpc.main: Destruction complete after 0s
 
-Destroy complete! Resources: 2 destroyed.
-Releasing state lock. This may take a few moments...
+Destroy complete! Resources: 9 destroyed.
 ```

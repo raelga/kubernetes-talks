@@ -6,7 +6,7 @@ https://eu-west-1.console.aws.amazon.com/ec2/v2/home?region=eu-west-1#Instances:
 
 ```
 # 0.1 Deploy the EC2 instance
-tf apply
+terraform apply
 ```
 
 ---
@@ -24,13 +24,13 @@ tf apply
 ### Install etcd (Terminal 1)
 
 ```
-# 1.1 Connect to the EC2 instance with a tunnel for the ECTD port
-ssh -L 2379:localhost:2379 $(tf output -raw public_ip)
+# 1.1 Connect to the EC2 instance with a tunnel for the etcd port
+ssh -L 2379:localhost:2379 $(terraform output -raw public_ip)
 ```
 
 ```
 # 1.2 Download and unpack the etcd binaries
-curl -sqL go.rael.dev/etcd-v35 | tar -zxvf -
+curl -sqL https://github.com/etcd-io/etcd/releases/download/v3.5.0/etcd-v3.5.0-linux-amd64.tar.gz | tar -zxvf -
 ```
 
 ```
@@ -66,12 +66,12 @@ etcdctl get /hello
 
 ```
 # 2.1 Connect to the EC2 instance with a tunnel for the Kubernetes API port
-ssh -L 8080:localhost:8080 $(tf output -raw public_ip)
+ssh -L 8080:localhost:8080 $(terraform output -raw public_ip)
 ```
 
 ```
 # 2.2 Download and unpack the kubernetes binaries
-curl -sqL go.rael.dev/k8s1-16-0rc2 | tar -zvxf -
+curl -sqL https://dl.k8s.io/v1.16.0-rc.2/kubernetes-server-linux-amd64.tar.gz | tar -zvxf -
 ```
 
 ### Run the API Server (Terminal 2)
@@ -120,7 +120,7 @@ http://localhost:8080/api/v1/namespaces/default/configmaps
 # 3.2 Create a new configmap using a HTTP request to the API Server
 curl -sq -v -X POST \
   -H "Content-Type: application/json" \
-  -d '{ "apiVersion": "v1", "kind": "ConfigMap", "metadata": { "name": "hello-cm" }, "data": { "GREETINGS": "Hello Kubernetes folks from curl" } }' \
+  -d '{ "apiVersion": "v1", "kind": "ConfigMap", "metadata": { "name": "hello-cm" }, "data": { "GREETING": "Hello Kubernetes folks from curl" } }' \
   localhost:8080/api/v1/namespaces/default/configmaps
 ```
 
@@ -132,8 +132,11 @@ http://localhost:8080/api/v1/namespaces/default/configmaps
 
 ### Config kubectl   (Terminal 3)
 
+Use a dedicated kubeconfig, so the lab does not change the current context of your own `~/.kube/config`.
+
 ```
-#3.3  Create a kubectl config, with the lab-cluster API server listening in localhost:8080 as we already tested above
+# 3.3 Create a kubectl config, with the lab-cluster API server listening in localhost:8080 as we already tested above
+export KUBECONFIG=~/.kube/scratch-config
 kubectl config set-cluster lab-cluster --server localhost:8080
 kubectl config set-context lab --cluster lab-cluster
 kubectl config use-context lab
@@ -151,14 +154,14 @@ kubectl describe ConfigMaps/hello-cm
 ### Update the object   (Terminal 3)
 
 ```
-# 3.4 Edit the object using kubectl
-kubectl edit hello-cm
+# 3.5 Edit the object using kubectl
+kubectl edit configmaps/hello-cm
 ```
 
 ### Check the updated object using Kubectl (Terminal 3)
 
 ```
-# 3.4 Retrieve and review the updated bject using kubectl
+# 3.6 Retrieve and review the updated object using kubectl
 kubectl get ConfigMaps/hello-cm -o json
 kubectl describe ConfigMaps/hello-cm
 ```
@@ -173,7 +176,7 @@ http://localhost:8080/apis/apps/v1/namespaces/default/deployments
 * Create the deployment using kubectl
 
 ```
-# 3.5 Create a deployment
+# 3.7 Create a deployment
 kubectl create -f hello-manifests/hello-dep.yml
 kubectl get deployments
 ```
@@ -185,7 +188,7 @@ http://localhost:8080/apis/apps/v1/namespaces/default/deployments
 * Check the resources created, talk about the status READY and the missing ReplicaSets
 
 ```
-# 3.6 Create a deployment
+# 3.8 Create a deployment
 kubectl get deployments
 kubectl get ReplicaSets
 kubectl get all -o wide
@@ -201,7 +204,7 @@ http://localhost:8080/apis/apps/v1/namespaces/default/replicasets
 * It's role is to provide an interface to the storage.
 
 ```
-# 3.7 Leave the Terminal 3 open watching all the resources, refreshing each second
+# 3.9 Leave the Terminal 3 open watching all the resources, refreshing each second
 watch -n1 kubectl get all -o wide
 ```
 
@@ -218,7 +221,7 @@ watch -n1 kubectl get all -o wide
 
 ```
 # 4.1 Connect to the EC2 instance, no tunnel is needed this time as the API server is the only thing the client needs access
-ssh -t $(tf output -raw public_ip)
+ssh -t $(terraform output -raw public_ip)
 ```
 
 ```
@@ -229,7 +232,7 @@ sudo ~/kubernetes/server/bin/kubeadm init phase certs all
 * Ensure the Terminal 3 with the 3.7 watch command is visible
 
 ```
-# 4.3 Launch the kube controller manager, poiting to the kubernetes API server and the certificates. Remark etcd.
+# 4.3 Launch the kube controller manager, pointing to the kubernetes API server and the certificates. Remark etcd.
 sudo ~/kubernetes/server/bin/kube-controller-manager --master localhost:8080 --service-account-private-key-file /etc/kubernetes/pki/sa.key --v 5
 ```
 
@@ -271,13 +274,13 @@ watch -n1 kubectl get all -o wide
 
 ```
 # 5.1 Connect to the EC2 instance, no tunnel is needed this time as the API server is the only thing the client needs access
-ssh -t $(tf output -raw public_ip)
+ssh -t $(terraform output -raw public_ip)
 ```
 
 * Ensure the Terminal 3 with the 3.7 watch command is visible
 
 ```
-# 5.2 Launch the kube controller manager, poiting to the kubernetes API server and the certificates. Remark etcd.
+# 5.2 Launch the kube scheduler, pointing to the kubernetes API server and the certificates. Remark etcd.
 sudo ~/kubernetes/server/bin/kube-scheduler --master localhost:8080 --v 3
 ```
 
@@ -315,7 +318,7 @@ watch -n1 kubectl get all,nodes -o wide
 
 ```
 # 6.1 Connect to the EC2 instance, no tunnel is needed this time as the API server is the only thing the client needs access
-ssh -t $(tf output -raw public_ip)
+ssh -t $(terraform output -raw public_ip)
 ```
 
 ```
@@ -325,9 +328,9 @@ docker ps
 
 ```
 # 6.3 Setup the kubeconfig file
-sudo ~/kubernetes/server/bin/kubectl config set-cluster lab-cluster --server localhost:8080; \
-sudo ~/kubernetes/server/bin/kubectl config set-context lab --cluster lab-cluster; \
-sudo ~/kubernetes/server/bin/kubectl config use-context lab
+~/kubernetes/server/bin/kubectl config set-cluster lab-cluster --server localhost:8080; \
+~/kubernetes/server/bin/kubectl config set-context lab --cluster lab-cluster; \
+~/kubernetes/server/bin/kubectl config use-context lab
 ```
 
 ```
@@ -366,7 +369,7 @@ kubectl get services
 
 ```
 # 7.3 Get the URL
-export HELLO_URL="http://$(tf output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
+export HELLO_URL="http://$(terraform output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
 ```
 
 ```
@@ -392,17 +395,17 @@ k get endpoints
 ## Kubernetes Node - Kubeproxy (Terminal 7)
 
 ```
-# 7.3 Connect to the EC2 instance, no tunnel is needed this time as the API server is the only thing the client needs access
-ssh -t $(tf output -raw public_ip)
+# 7.6 Connect to the EC2 instance, no tunnel is needed this time as the API server is the only thing the client needs access
+ssh -t $(terraform output -raw public_ip)
 ```
 
 ```
-# 7.4
-iptables -L -t nat
+# 7.7
+sudo iptables -L -t nat
 ```
 
 ```
-# 7.5
+# 7.8
 sudo ~/kubernetes/server/bin/kube-proxy --master localhost:8080
 ```
 
@@ -410,19 +413,19 @@ sudo ~/kubernetes/server/bin/kube-proxy --master localhost:8080
 
 ```
 # 8.1 Connect to the EC2 instance, no tunnel is needed this time as the API server is the only thing the client needs access
-ssh -t $(tf output -raw public_ip)
+ssh -t $(terraform output -raw public_ip)
 ```
 
 ```
 # 8.2
-iptables -L -t nat
+sudo iptables -L -t nat
 ```
 
 (Back to the `local` console)
 
 ```
-# 7.3 Get the URL
-export HELLO_URL="http://$(tf output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
+# 8.3 Get the URL
+export HELLO_URL="http://$(terraform output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
 ```
 
 (Open the URL in normal and incognito modes to show the load balancing)
@@ -450,7 +453,7 @@ kubectl apply -f hello-manifests/hello-dep-fixed.yml
 
 ```
 # 9.3 Check the results
-export HELLO_URL="http://$(tf output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
+export HELLO_URL="http://$(terraform output -raw public_ip):$(kubectl get svc hello -o=jsonpath='{.spec.ports[?(@.port==80)].nodePort}')" && echo ${HELLO_URL}
 ```
 
 ```
@@ -465,10 +468,18 @@ export HELLO_URL="http://$(tf output -raw public_ip):$(kubectl get svc hello -o=
 
 (Everything is still there, as the state (stored in etcd) is back online.)
 
+The `kube-controller-manager` and the `kube-scheduler` exit with `leaderelection lost` when the API server stops, so with only etcd and the API server back the existing Pods keep running but no new rollouts or scheduling happen. Start them again to resume reconciling:
+
+```
+# 9.6 Restart the controller manager and the scheduler
+sudo ~/kubernetes/server/bin/kube-controller-manager --master localhost:8080 --service-account-private-key-file /etc/kubernetes/pki/sa.key --v 5
+sudo ~/kubernetes/server/bin/kube-scheduler --master localhost:8080 --v 3
+```
+
 
 ## 10 Destroy all
 
 ```
 # 10.1 Destroy AWS resource
-tf destroy
+terraform destroy
 ```

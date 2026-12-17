@@ -55,30 +55,37 @@ resource "aws_spot_instance_request" "instance" {
   subnet_id              = var.subnet
   vpc_security_group_ids = [aws_security_group.instance-sg.id]
 
-  spot_price                      = var.spot_price
+  spot_price                      = var.spot_price != "" ? var.spot_price : null
   wait_for_fulfillment            = true
-  instance_interruption_behaviour = "stop"
+  instance_interruption_behavior = "stop"
 
   user_data = <<EOF
 #!/bin/bash
 # User configuration
-usermod -c ${var.system_user} -l ${var.system_user} -d /home/${var.system_user} -m ${var.system_default_user} && groupmod -n ${var.system_user} ${var.system_default_user};
+if ! id -u "${var.system_user}" >/dev/null 2>&1; then
+  useradd --create-home --shell /bin/bash --comment "${var.system_user}" "${var.system_user}"
+fi
+usermod -aG sudo "${var.system_user}"
 echo "${var.system_user} ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/90-cloud-init-users
-curl -sq https://github.com/${var.github_user}.keys | tee -a /home/${var.system_user}/.ssh/authorized_keys
+install -d -m 0700 -o "${var.system_user}" -g "${var.system_user}" /home/${var.system_user}/.ssh
+cat > /home/${var.system_user}/.ssh/authorized_keys <<'KEYS'
+%{ for key in var.ssh_public_keys ~}
+${key}
+%{ endfor ~}
+KEYS
+chmod 0600 /home/${var.system_user}/.ssh/authorized_keys
+chown "${var.system_user}:${var.system_user}" /home/${var.system_user}/.ssh/authorized_keys
 # Package installation
-sudo apt-get -y install apt-transport-https ca-certificates curl gnupg2 software-properties-common jq
-## Docker
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
-sudo apt-key fingerprint 0EBFCD88
-sudo add-apt-repository -y "deb [arch=amd64] https://download.docker.com/linux/ubuntu focal stable"
-sudo add-apt-repository -y ppa:longsleep/golang-backports
-sudo apt-get update -y
-sudo apt-get install -y docker-ce=5:24.0.* docker-ce-cli=5:24.0.* containerd.io git golang-go
-sudo usermod -aG docker ${var.system_user}
-## Kubernetes
-curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo apt-key add -
-echo "deb https://apt.kubernetes.io/ kubernetes-xenial main" >/etc/apt/sources.list.d/kubernetes.list
 apt-get -y update
+apt-get -y install ca-certificates curl git jq
+## Docker
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu focal stable" > /etc/apt/sources.list.d/docker.list
+apt-get -y update
+apt-get -y install docker-ce=5:24.0.* docker-ce-cli=5:24.0.* containerd.io
+usermod -aG docker "${var.system_user}"
 EOF
 
   # Tagging still doesn't work for spot instances

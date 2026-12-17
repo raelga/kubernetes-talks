@@ -42,12 +42,6 @@ variable "instance_profile" {
   default     = "LabInstanceProfile"
 }
 
-variable "system_default_user" {
-  description = "EC2 instance default user"
-  type        = string
-  default     = "ubuntu"
-}
-
 variable "system_user" {
   description = "EC2 instance user"
   type        = string
