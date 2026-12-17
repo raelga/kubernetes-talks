@@ -1,13 +1,12 @@
 provider "aws" {
-  region  = "eu-west-1"
-  profile = "terraform"
+  region = "eu-west-1"
 }
 
 terraform {
-  backend "s3" {
-    region         = "eu-west-1"
-    key            = "aws-network"
-    bucket         = "tf-state-talks"
-    dynamodb_table = "tf-state-talks-locks"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.75"
+    }
   }
 }

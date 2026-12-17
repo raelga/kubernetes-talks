@@ -4,7 +4,7 @@ data "aws_ami" "ubuntu" {
 
   filter {
     name   = "name"
-    values = ["ubuntu/images/hvm-ssd/ubuntu-bionic-18.04-amd64-server-*"]
+    values = ["ubuntu/images/hvm-ssd/ubuntu-focal-20.04-amd64-server-*"]
   }
 
   filter {
@@ -58,22 +58,26 @@ resource "aws_instance" "instance" {
   user_data = <<EOF
 #!/bin/bash
 # User configuration
-usermod -c ${var.system_user} -l ${var.system_user} -d /home/${var.system_user} -m ${var.system_default_user} && groupmod -n ${var.system_user} ${var.system_default_user};
+if ! id -u "${var.system_user}" >/dev/null 2>&1; then
+  useradd --create-home --shell /bin/bash --comment "${var.system_user}" "${var.system_user}"
+fi
+usermod -aG sudo "${var.system_user}"
 echo "${var.system_user} ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/90-cloud-init-users
-curl -sq https://github.com/${var.github_user}.keys | tee -a /home/${var.system_user}/.ssh/authorized_keys
+install -d -m 0700 -o "${var.system_user}" -g "${var.system_user}" /home/${var.system_user}/.ssh
+cat > /home/${var.system_user}/.ssh/authorized_keys <<'KEYS'
+%{for key in var.ssh_public_keys~}
+${key}
+%{endfor~}
+KEYS
+chmod 0600 /home/${var.system_user}/.ssh/authorized_keys
+chown "${var.system_user}:${var.system_user}" /home/${var.system_user}/.ssh/authorized_keys
 # Package installation
-sudo apt-get -y install apt-transport-https ca-certificates curl gnupg2 software-properties-common jq
-## Docker
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
-sudo apt-key fingerprint 0EBFCD88
-sudo add-apt-repository -y "deb [arch=amd64] https://download.docker.com/linux/ubuntu bionic stable"
-sudo add-apt-repository -y ppa:longsleep/golang-backports
-sudo apt-get install -y docker-ce=5:18.09.9~3-0~ubuntu-bionic git golang-go
-sudo usermod -aG docker ${var.system_user}
-## Kubernetes
-curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo apt-key add -
-echo "deb https://apt.kubernetes.io/ kubernetes-xenial main" >/etc/apt/sources.list.d/kubernetes.list
 apt-get -y update
+apt-get -y install ca-certificates curl git jq
+## Docker: distribution package, held at the 20.10 generation used by the course labs
+apt-get -y install --allow-downgrades docker.io=20.10.21-0ubuntu1~20.04.2
+apt-mark hold docker.io
+usermod -aG docker "${var.system_user}"
 EOF
 
   tags = {
