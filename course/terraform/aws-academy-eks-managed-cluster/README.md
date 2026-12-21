@@ -52,7 +52,7 @@ Expected output:
 
 ```
 
-Added new context arn:aws:eks:us-east-1:471112639378:cluster/lab-eks to /Users/rael/.kube/config
+Added new context arn:aws:eks:us-east-1:<ACCOUNT_ID>:cluster/lab-eks to ~/.kube/config
 
 ```
 
