@@ -145,9 +145,9 @@ Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-public_ip = "34.202.212.85"
-ssh_host = "ubuntu@34.202.212.85"
-ssh_cmd = "ssh -o StrictHostKeyChecking=no -i ~/.ssh/labsuser.pem -i ~/.ssh-pek8s/k8s-terraform.pem ubuntu@34.202.212.85"
+public_ip = "<YOUR_IP>"
+ssh_host = "ubuntu@<YOUR_IP>"
+ssh_cmd = "ssh -o StrictHostKeyChecking=no -i ~/.ssh/labsuser.pem ubuntu@<YOUR_IP>"
 ```
 
 Wait until first-boot setup finishes (package install, Docker, repo clone). This usually takes a few minutes.
@@ -243,7 +243,7 @@ The `scripts/` directory has two helpers used while validating this lab:
 - `scripts/ensure-docker-for-kubelet.sh` — fallback that downgrades Docker to a version compatible with kubelet v1.16's dockershim. The instance now provisions with the pinned version already, so this is only needed if Docker was manually upgraded afterwards (see [Fifth component: `kubelet`](#fifth-component-kubelet)).
 
 ```bash
-scp -o StrictHostKeyChecking=no -r -i ~/.ssh/labsuser.pem -i ~/.ssh-pek8s/k8s-terraform.pem \
+scp -o StrictHostKeyChecking=no -r -i ~/.ssh/labsuser.pem \
   scripts $(tf output -raw ssh_host):~/lab-scripts
 $(tf output -raw ssh_cmd) 'bash ~/lab-scripts/e2e-lab-test.sh'
 ```
@@ -260,7 +260,7 @@ This will be our `etcd` terminal.
 - Command in the `etcd` terminal
 
 ```bash
-ssh -o StrictHostKeyChecking=no -L 2379:localhost:2379 -i ~/.ssh/labsuser.pem -i ~/.ssh-pek8s/k8s-terraform.pem $(tf output -raw ssh_host)
+ssh -o StrictHostKeyChecking=no -L 2379:localhost:2379 -i ~/.ssh/labsuser.pem $(tf output -raw ssh_host)
 ```
 
 Download the a stable version of etcd v3, for this demo, v3.5.0.
@@ -592,7 +592,7 @@ This will be our `api` terminal.
 - Command in the `api` terminal
 
 ```bash
-ssh -o StrictHostKeyChecking=no -L 8080:localhost:8080 -i ~/.ssh/labsuser.pem -i ~/.ssh-pek8s/k8s-terraform.pem $(tf output -raw ssh_host)
+ssh -o StrictHostKeyChecking=no -L 8080:localhost:8080 -i ~/.ssh/labsuser.pem $(tf output -raw ssh_host)
 ```
 
 ### Start the `kube-apiserver`

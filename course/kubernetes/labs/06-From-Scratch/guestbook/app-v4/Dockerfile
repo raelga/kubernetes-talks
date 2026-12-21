@@ -26,6 +26,5 @@ COPY --from=0 /app/main .
 COPY ./public/index.html public/index.html
 COPY ./public/script.js public/script.js
 COPY ./public/style.css public/style.css
-COPY ./public/pek8s.png public/pek8s.png
 CMD ["/app/main"]
 EXPOSE 3000

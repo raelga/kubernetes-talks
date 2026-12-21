@@ -65,7 +65,7 @@ resource "tls_private_key" "terraform" {
 
 resource "local_file" "private_key_file" {
   content         = tls_private_key.terraform.private_key_pem
-  filename        = pathexpand("~/.ssh-pek8s/terraform-ec2.pem")
+  filename        = pathexpand("~/.ssh/terraform-ec2.pem")
   file_permission = "0600"
 }
 
