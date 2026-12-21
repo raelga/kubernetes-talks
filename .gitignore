@@ -5,3 +5,6 @@ ws
 *.tfstate.backup
 .terraform/
 *.pem
+
+# macOS
+.DS_Store
