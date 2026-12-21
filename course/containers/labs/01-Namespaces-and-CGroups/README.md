@@ -74,16 +74,16 @@ sudo apt-get update && sudo apt-get install -y cgroup-tools
 
 ### Create a memory cgroup
 
-From the host shell, create a cgroup called `pek8s` under the memory controller:
+From the host shell, create a cgroup called `demo` under the memory controller:
 
 ```bash
-sudo cgcreate -g memory:pek8s
+sudo cgcreate -g memory:demo
 ```
 
 Set its memory limit to 25,000,000 bytes (25 MB):
 
 ```bash
-sudo sh -c 'echo 25000000 > /sys/fs/cgroup/memory/pek8s/memory.limit_in_bytes'
+sudo sh -c 'echo 25000000 > /sys/fs/cgroup/memory/demo/memory.limit_in_bytes'
 ```
 
 `sudo sh -c` runs both `echo` and the `>` redirection as root, so the shell can write to the cgroup control file.
@@ -91,10 +91,10 @@ sudo sh -c 'echo 25000000 > /sys/fs/cgroup/memory/pek8s/memory.limit_in_bytes'
 Read the limit back:
 
 ```bash
-cat /sys/fs/cgroup/memory/pek8s/memory.limit_in_bytes
+cat /sys/fs/cgroup/memory/demo/memory.limit_in_bytes
 ```
 
-Explore the control files with `ls /sys/fs/cgroup/memory/pek8s/`. For example, `memory.limit_in_bytes` sets the limit, `memory.usage_in_bytes` reports current usage and `memory.failcnt` counts failed charges.
+Explore the control files with `ls /sys/fs/cgroup/memory/demo/`. For example, `memory.limit_in_bytes` sets the limit, `memory.usage_in_bytes` reports current usage and `memory.failcnt` counts failed charges.
 
 The reported value can differ slightly because the kernel rounds to memory pages. The limit applies to the **whole cgroup**, including the runtime and other processes, not just the allocated array.
 
@@ -103,13 +103,13 @@ The reported value can differ slightly because the kernel rounds to memory pages
 Run two processes in the cgroup, without creating a namespace:
 
 ```bash
-sudo cgexec -g memory:pek8s python3 -c 'x = bytearray(20_000_000)'
-sudo cgexec -g memory:pek8s python3 -c 'x = bytearray(40_000_000)'
+sudo cgexec -g memory:demo python3 -c 'x = bytearray(20_000_000)'
+sudo cgexec -g memory:demo python3 -c 'x = bytearray(40_000_000)'
 ```
 
 On the Academy instance, the first completed and the second was killed. The threshold depends on the runtime and other memory already charged to the group; a process can also handle an allocation failure rather than be killed.
 
-Alternatively, start an interactive shell with `sudo cgexec -g memory:pek8s bash`. Run `ps aux` there: the shell shares the host PID namespace even though its memory is limited. Run `exit` to return to the host.
+Alternatively, start an interactive shell with `sudo cgexec -g memory:demo bash`. Run `ps aux` there: the shell shares the host PID namespace even though its memory is limited. Run `exit` to return to the host.
 
 On this Ubuntu instance, the kernel may log OOM events in `/var/log/syslog`:
 
@@ -122,7 +122,7 @@ Log availability and messages depend on the system configuration.
 ## 3. Combine isolation and limits
 
 ```bash
-sudo cgexec -g memory:pek8s unshare -uinpUrf --mount-proc --pid sh -c "/bin/hostname pek8s && bash"
+sudo cgexec -g memory:demo unshare -uinpUrf --mount-proc --pid sh -c "/bin/hostname demo && bash"
 ```
 
 The combined short flags configure `unshare`:
@@ -148,7 +148,7 @@ python3 -c 'x = bytearray(40_000_000)'
 ps aux
 ```
 
-- The hostname is `pek8s`. The first `sh -c` process is PID 1; Bash is its child.
+- The hostname is `demo`. The first `sh -c` process is PID 1; Bash is its child.
 - On the Academy instance, the 20 MB allocation completed and the 40 MB process was killed. The exact threshold depends on memory already charged to the cgroup.
 - The shell survives when the Python child is killed. A process may instead handle an allocation failure itself; `Killed` is not guaranteed in every environment.
 
@@ -157,9 +157,9 @@ ps aux
 Connect to the same EC2 instance in a second terminal. While the isolated shell remains open, check:
 
 ```bash
-cat /sys/fs/cgroup/memory/pek8s/memory.limit_in_bytes
-cat /sys/fs/cgroup/memory/pek8s/memory.usage_in_bytes
-cat /sys/fs/cgroup/memory/pek8s/memory.failcnt
+cat /sys/fs/cgroup/memory/demo/memory.limit_in_bytes
+cat /sys/fs/cgroup/memory/demo/memory.usage_in_bytes
+cat /sys/fs/cgroup/memory/demo/memory.failcnt
 ```
 
 Repeat the 40 MB allocation in the isolated shell, then read `memory.failcnt` again. It counts failed memory charges, **not** OOM kills.
@@ -174,5 +174,5 @@ Exit the isolated shell, then from the host shell delete the cgroup:
 
 ```bash
 exit
-sudo cgdelete -g memory:pek8s
+sudo cgdelete -g memory:demo
 ```
