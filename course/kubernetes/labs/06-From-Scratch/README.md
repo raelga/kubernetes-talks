@@ -296,7 +296,7 @@ etcd-v3.5.0-linux-amd64/etcd
 - Expected output
 
 ```json
-{"level":"info","ts":"2021-10-18T14:15:19.544Z","caller":"etcdmain/etcd.go:72","msg":"Running: ","args":["/home/rael/etcd-v3.5.0-linux-amd64/etcd","-log-level","debug"]}
+{"level":"info","ts":"2021-10-18T14:15:19.544Z","caller":"etcdmain/etcd.go:72","msg":"Running: ","args":["/home/$USER/etcd-v3.5.0-linux-amd64/etcd","-log-level","debug"]}
 {"level":"warn","ts":"2021-10-18T14:15:19.544Z","caller":"etcdmain/etcd.go:104","msg":"'data-dir' was empty; using default","data-dir":"default.etcd"}
 {"level":"info","ts":"2021-10-18T14:15:19.544Z","caller":"embed/etcd.go:131","msg":"configuring peer listeners","listen-peer-urls":["http://localhost:2380"]}
 {"level":"info","ts":"2021-10-18T14:15:19.544Z","caller":"embed/etcd.go:139","msg":"configuring client listeners","listen-client-urls":["http://localhost:2379"]}
